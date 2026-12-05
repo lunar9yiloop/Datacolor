@@ -1,0 +1,2594 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數據的色彩美學：從統計圖表識讀到數據藝術創作</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js 4.4.1 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- QRCode.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        paper: '#FAF8F5',
+                        ink: '#1C1917',
+                        amberAccent: '#F59E0B',
+                        coralAccent: '#EF4444',
+                        tealAccent: '#0D9488',
+                        indigoAccent: '#4F46E5',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #FAF8F5;
+            color: #1C1917;
+        }
+        .glass-nav {
+            background: rgba(250, 248, 245, 0.94);
+            backdrop-filter: blur(12px);
+        }
+        .art-dot {
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+        }
+        .art-dot:hover {
+            transform: scale(1.18);
+            z-index: 20;
+        }
+        input[type="range"] {
+            accent-color: #4F46E5;
+        }
+        #hueSlider {
+            background: linear-gradient(to right, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+            appearance: none;
+            height: 10px;
+            border-radius: 999px;
+        }
+        #hueSlider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #1C1917;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        @keyframes popHighlight {
+            0% { transform: scale(0.9); }
+            55% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+        .pop-animate {
+            animation: popHighlight 0.32s ease-out;
+        }
+        @keyframes shakeInput {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .shake-animate {
+            animation: shakeInput 0.35s ease-in-out;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-100 selection:text-stone-900">
+
+    <!-- =========================================================================
+         介面 1：🎓 學生互動式學習平台（預設頁面）
+    ========================================================================= -->
+    <div id="studentView" class="min-h-screen flex flex-col">
+        <!-- 學生端頂部固定導覽列 -->
+        <header class="sticky top-0 z-40 glass-nav border-b border-stone-200/90">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16 md:h-20 gap-2">
+                    <!-- 網站標題與即時同步燈號 -->
+                    <a href="#hero" class="flex items-center gap-2.5 group shrink-0">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-stone-900 flex items-center justify-center text-amber-400 shadow-sm group-hover:scale-105 transition-transform">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-sm sm:text-lg font-black text-stone-900 tracking-tight leading-tight">數據的色彩美學</h1>
+                            <p class="text-[11px] text-stone-500 font-medium hidden sm:flex items-center gap-1.5">
+                                <span id="studentSyncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span id="studentSyncText">資料庫連線中...</span>
+                            </p>
+                        </div>
+                    </a>
+
+                    <!-- 電腦版五大單元快速跳轉 -->
+                    <nav class="hidden xl:flex items-center gap-1 text-xs font-bold text-stone-600">
+                        <a href="#part1" class="px-2.5 py-2 rounded-xl hover:bg-amber-50 hover:text-amber-700 transition">1. 引起動機</a>
+                        <a href="#part2" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">2. 色彩偵探</a>
+                        <a href="#part3" class="px-2.5 py-2 rounded-xl hover:bg-rose-50 hover:text-rose-700 transition">3. 實驗與查證</a>
+                        <a href="#part4" class="px-2.5 py-2 rounded-xl hover:bg-teal-50 hover:text-teal-700 transition">4. 數據畫布</a>
+                        <a href="#part5" class="px-2.5 py-2 rounded-xl hover:bg-stone-200/70 hover:text-stone-900 transition">5. 出口票互評</a>
+                    </nav>
+
+                    <!-- 右側操作列：學生身分選單 + 投影 QR + 👩‍🏫 教師後台按鈕 -->
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <div class="flex items-center gap-1.5 bg-white border border-stone-300 rounded-xl px-2 py-1.5 shadow-sm">
+                            <span class="text-xs font-extrabold text-stone-600 whitespace-nowrap">👤 我是：</span>
+                            <select id="studentIdentitySelect" class="text-xs sm:text-sm font-black text-indigo-700 bg-transparent focus:outline-none cursor-pointer pr-1">
+                                <option value="">請選擇姓名</option>
+                            </select>
+                        </div>
+
+                        <button id="btnOpenQrStudent" type="button" class="flex items-center gap-1 bg-stone-900 hover:bg-stone-800 active:scale-95 text-white font-bold px-2.5 py-2 rounded-xl shadow-sm transition text-xs cursor-pointer">
+                            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                            </svg>
+                            <span class="hidden md:inline">投影 QR</span>
+                        </button>
+
+                        <button id="btnNavTeacherAuth" type="button" class="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-extrabold px-3 py-2 rounded-xl shadow-sm transition text-xs cursor-pointer whitespace-nowrap">
+                            <span>👩‍🏫</span>
+                            <span>教師後台</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 手機／平板橫向快速跳轉列 -->
+            <div class="xl:hidden border-t border-stone-200/70 bg-white/80 overflow-x-auto">
+                <div class="flex items-center gap-2 px-4 py-2 text-xs font-bold text-stone-600 whitespace-nowrap">
+                    <a href="#part1" class="px-3 py-1.5 rounded-full bg-stone-100 hover:bg-amber-100 hover:text-amber-800">1. 引起動機</a>
+                    <a href="#part2" class="px-3 py-1.5 rounded-full bg-stone-100 hover:bg-indigo-100 hover:text-indigo-800">2. 色彩偵探</a>
+                    <a href="#part3" class="px-3 py-1.5 rounded-full bg-stone-100 hover:bg-rose-100 hover:text-rose-800">3. 實驗與查證</a>
+                    <a href="#part4" class="px-3 py-1.5 rounded-full bg-stone-100 hover:bg-teal-100 hover:text-teal-800">4. 數據畫布</a>
+                    <a href="#part5" class="px-3 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200 hover:text-stone-900">5. 出口票互評</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- 首頁頂部橫幅 -->
+        <section id="hero" class="pt-10 pb-12 sm:pt-16 sm:pb-16 border-b border-stone-200/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-stone-200 text-stone-700 font-bold text-xs sm:text-sm shadow-sm mb-5">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        國中七年級｜數學 × 視覺藝術 跨領域微課程｜20 分鐘互動學習
+                    </div>
+                    <h2 class="text-4xl sm:text-5xl lg:text-6xl font-black text-stone-900 tracking-tight leading-tight">
+                        數據的色彩美學
+                    </h2>
+                    <p class="text-xl sm:text-2xl font-bold text-stone-500 mt-2 mb-5">
+                        從統計圖表識讀到數據藝術創作
+                    </p>
+                    <p class="text-sm sm:text-base text-stone-600 leading-relaxed max-w-2xl">
+                        歡迎來到互動學習平台！請先於右上角選擇你的姓名，跟著課堂節奏操作五大互動實驗，最後完成出口票並為同學送上正向亮點貼紙，你的作答與回饋都會即時同步到大螢幕！
+                    </p>
+                </div>
+
+                <!-- 5 步驟學習旅程 -->
+                <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <a href="#part1" class="group bg-white rounded-2xl p-4 border border-stone-200 hover:border-amber-400 hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-black text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full">00–02 分</span>
+                            <span class="text-xs font-bold text-stone-400 group-hover:text-amber-600">01 →</span>
+                        </div>
+                        <h3 class="font-extrabold text-stone-900 text-base">引起動機</h3>
+                        <p class="text-xs text-stone-500 mt-1">圖表也會說謊嗎？Y 軸視覺實驗</p>
+                    </a>
+                    <a href="#part2" class="group bg-white rounded-2xl p-4 border border-stone-200 hover:border-indigo-400 hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-black text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">02–06 分</span>
+                            <span class="text-xs font-bold text-stone-400 group-hover:text-indigo-600">02 →</span>
+                        </div>
+                        <h3 class="font-extrabold text-stone-900 text-base">色彩偵探社</h3>
+                        <p class="text-xs text-stone-500 mt-1">圖表診斷與色相、明度、彩度</p>
+                    </a>
+                    <a href="#part3" class="group bg-white rounded-2xl p-4 border border-stone-200 hover:border-rose-400 hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-black text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full">06–13 分</span>
+                            <span class="text-xs font-bold text-stone-400 group-hover:text-rose-600">03 →</span>
+                        </div>
+                        <h3 class="font-extrabold text-stone-900 text-base">實驗與 AI 查證</h3>
+                        <p class="text-xs text-stone-500 mt-1">A/B 讀者實驗與抓包 AI 錯誤</p>
+                    </a>
+                    <a href="#part4" class="group bg-white rounded-2xl p-4 border border-stone-200 hover:border-teal-400 hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-black text-teal-600 bg-teal-50 px-2.5 py-0.5 rounded-full">13–18 分</span>
+                            <span class="text-xs font-bold text-stone-400 group-hover:text-teal-600">04 →</span>
+                        </div>
+                        <h3 class="font-extrabold text-stone-900 text-base">數據藝術畫布</h3>
+                        <p class="text-xs text-stone-500 mt-1">24 小時生活圓點與 CSV 製圖</p>
+                    </a>
+                    <a href="#part5" class="group bg-white rounded-2xl p-4 border border-stone-200 hover:border-stone-500 hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-black text-stone-700 bg-stone-100 px-2.5 py-0.5 rounded-full">18–20 分</span>
+                            <span class="text-xs font-bold text-stone-400 group-hover:text-stone-900">05 →</span>
+                        </div>
+                        <h3 class="font-extrabold text-stone-900 text-base">出口票與互評</h3>
+                        <p class="text-xs text-stone-500 mt-1">5 題數位評量與全班亮點貼紙</p>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 五大互動學習單元 -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 sm:space-y-24 flex-1 w-full">
+
+            <!-- PART 1｜引起動機：圖表也會說謊嗎？ -->
+            <section id="part1" class="scroll-mt-24">
+                <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-6 sm:px-10 sm:py-8 border-b border-stone-100 bg-gradient-to-r from-amber-50/70 to-white">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-xs font-black tracking-wider uppercase text-amber-700 bg-amber-100 px-3 py-1 rounded-full">PART 1｜00–02 分鐘</span>
+                            <span class="text-xs font-bold text-stone-400">主講：張騉翔</span>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-black text-stone-900">引起動機：圖表也會說謊嗎？</h3>
+                        <p class="text-sm sm:text-base text-stone-600 mt-2 max-w-3xl">
+                            下方兩張圖表使用<strong>完全相同的數據</strong>（9月 85、10月 88、11月 92、12月 95）。試著拖動 Y 軸起點滑桿，觀察我們的視覺感受如何被座標尺度改變！
+                        </p>
+                    </div>
+
+                    <div class="p-6 sm:p-10 space-y-8">
+                        <div class="bg-paper rounded-2xl p-5 sm:p-6 border border-stone-200">
+                            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                                <div class="flex items-center gap-3">
+                                    <span class="font-bold text-stone-800 text-sm sm:text-base">圖表 B 的 Y 軸起點：</span>
+                                    <span id="yAxisValueBadge" class="px-3.5 py-1 rounded-xl bg-amber-500 text-white font-black text-lg shadow-sm">75</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" onclick="setYAxis(0)" class="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:border-teal-500 hover:text-teal-700 text-xs font-bold text-stone-700 transition shadow-sm">
+                                        ✓ 還原誠實起點 0
+                                    </button>
+                                    <button type="button" onclick="setYAxis(75)" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-xs font-bold text-rose-700 transition shadow-sm">
+                                        ⚡ 誇大起點 75（簡報範例）
+                                    </button>
+                                </div>
+                            </div>
+                            <input id="yAxisSlider" type="range" min="0" max="80" step="5" value="75" class="w-full h-2.5 bg-stone-200 rounded-lg cursor-pointer">
+                            <div class="flex justify-between text-xs text-stone-400 font-semibold mt-1.5">
+                                <span>0（真實比例）</span>
+                                <span>40</span>
+                                <span>80（極度誇大）</span>
+                            </div>
+                            <div id="yAxisFeedback" class="mt-4 p-3.5 rounded-xl text-sm font-medium border"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-2xl p-5 border border-stone-200">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-extrabold text-stone-800">圖表 A：固定標準軸（Y 軸 0–100）</h4>
+                                    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">誠實基準</span>
+                                </div>
+                                <div class="h-64 sm:h-72"><canvas id="part1ChartA"></canvas></div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-extrabold text-stone-900">圖表 B：互動軸（目前起點：<span id="chartBStartLabel" class="text-rose-600">75</span>）</h4>
+                                    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">可操作</span>
+                                </div>
+                                <div class="h-64 sm:h-72"><canvas id="part1ChartB"></canvas></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-paper border border-stone-200 rounded-2xl p-5">
+                                <span class="text-xs font-extrabold text-amber-700 uppercase tracking-wider">💬 課堂互動思考</span>
+                                <ul class="mt-2.5 space-y-2 text-sm text-stone-700 font-medium list-disc list-inside">
+                                    <li>「哪一張圖看起來增加得比較多？」</li>
+                                    <li>「如果兩張圖使用的是完全相同的數據，為什麼我們會產生不同的感覺？」</li>
+                                </ul>
+                            </div>
+
+                            <button type="button" onclick="revealPart1Quote()" class="text-left bg-stone-900 hover:bg-stone-800 text-white rounded-2xl p-5 transition group flex flex-col justify-center">
+                                <div class="flex items-center justify-between w-full mb-1.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">✨ 核心金句</span>
+                                    <span id="part1QuoteHint" class="text-xs text-stone-400 group-hover:text-white transition">點擊揭曉 ↓</span>
+                                </div>
+                                <p id="part1QuoteText" class="text-base sm:text-lg font-black text-stone-400 blur-[4px] select-none transition-all duration-300">
+                                    「數據相同，不代表資訊呈現的效果相同。」
+                                </p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PART 2｜色彩偵探社 -->
+            <section id="part2" class="scroll-mt-24">
+                <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-6 sm:px-10 sm:py-8 border-b border-stone-100 bg-gradient-to-r from-indigo-50/70 to-white">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-xs font-black tracking-wider uppercase text-indigo-700 bg-indigo-100 px-3 py-1 rounded-full">PART 2｜02–06 分鐘</span>
+                            <span class="text-xs font-bold text-stone-400">主講：張騉翔</span>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-black text-stone-900">色彩偵探社：圖表診斷與色彩三要素</h3>
+                        <p class="text-sm sm:text-base text-stone-600 mt-2 max-w-3xl">
+                            <strong>🎯 偵探任務：</strong>讓讀者一眼看出「奶茶（12 票）」最受歡迎！試著切換對照方案，或微調「色相、彩度、明度」體驗色彩如何建立視覺層級。
+                        </p>
+                    </div>
+
+                    <div class="p-6 sm:p-10 space-y-8">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                            <div class="lg:col-span-6 space-y-4">
+                                <div class="bg-paper rounded-2xl p-5 border border-stone-200">
+                                    <div class="h-72 sm:h-80"><canvas id="part2DrinkChart"></canvas></div>
+                                </div>
+                                <div id="colorDiagnosisBox" class="p-4 sm:p-5 rounded-2xl border text-sm leading-relaxed transition-all"></div>
+                            </div>
+
+                            <div class="lg:col-span-6 space-y-5">
+                                <div>
+                                    <p class="text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-2">一鍵切換簡報對照方案</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <button type="button" onclick="applyDrinkPreset('rainbow')" class="px-3 py-2.5 rounded-xl bg-white border border-stone-200 hover:border-amber-400 text-xs font-bold text-stone-700 shadow-sm transition">
+                                            🌈 雜亂高彩度
+                                        </button>
+                                        <button type="button" onclick="applyDrinkPreset('highlight')" class="px-3 py-2.5 rounded-xl bg-indigo-50 border border-indigo-300 hover:bg-indigo-100 text-xs font-bold text-indigo-800 shadow-sm transition">
+                                            ✨ 強調色＋中性灰
+                                        </button>
+                                        <button type="button" onclick="applyDrinkPreset('wrong')" class="px-3 py-2.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-xs font-bold text-rose-700 shadow-sm transition">
+                                            🚨 錯誤示範：豆漿鮮紅
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="bg-paper rounded-2xl p-5 border border-stone-200 space-y-4">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">🎨 色彩三要素微調（主角：奶茶）</span>
+                                        <span id="milkHexLabel" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white border border-stone-200 text-stone-600">#EF4444</span>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <div>
+                                            <div class="flex justify-between text-xs font-bold text-stone-700 mb-1"><span>色相 Hue（顏色種類）</span><span id="hueVal">0°</span></div>
+                                            <input id="hueSlider" type="range" min="0" max="360" value="0" oninput="updateMilkFromHsl()" class="w-full cursor-pointer">
+                                        </div>
+                                        <div>
+                                            <div class="flex justify-between text-xs font-bold text-stone-700 mb-1"><span>彩度 Chroma（鮮豔程度）</span><span id="satVal">84%</span></div>
+                                            <input id="satSlider" type="range" min="0" max="100" value="84" oninput="updateMilkFromHsl()" class="w-full h-2 bg-stone-200 rounded-lg cursor-pointer">
+                                        </div>
+                                        <div>
+                                            <div class="flex justify-between text-xs font-bold text-stone-700 mb-1"><span>明度 Value（明亮深暗）</span><span id="lightVal">60%</span></div>
+                                            <input id="lightSlider" type="range" min="15" max="85" value="60" oninput="updateMilkFromHsl()" class="w-full h-2 bg-stone-200 rounded-lg cursor-pointer">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-2xl p-4 border border-stone-200">
+                                    <p class="text-xs font-bold text-stone-500 mb-2.5">自訂各項目顏色（點擊色塊更換）：</p>
+                                    <div class="grid grid-cols-2 gap-2.5">
+                                        <label class="flex items-center justify-between bg-paper px-3 py-2 rounded-xl border border-stone-200 cursor-pointer">
+                                            <span class="text-xs font-bold text-stone-800">🧋 奶茶 (12)</span>
+                                            <input type="color" id="color-milk" value="#EF4444" onchange="syncHslFromMilkPicker()" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        </label>
+                                        <label class="flex items-center justify-between bg-paper px-3 py-2 rounded-xl border border-stone-200 cursor-pointer">
+                                            <span class="text-xs font-bold text-stone-800">🫖 紅茶 (9)</span>
+                                            <input type="color" id="color-black" value="#F59E0B" onchange="updateDrinkChart()" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        </label>
+                                        <label class="flex items-center justify-between bg-paper px-3 py-2 rounded-xl border border-stone-200 cursor-pointer">
+                                            <span class="text-xs font-bold text-stone-800">🍵 綠茶 (7)</span>
+                                            <input type="color" id="color-green" value="#10B981" onchange="updateDrinkChart()" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        </label>
+                                        <label class="flex items-center justify-between bg-paper px-3 py-2 rounded-xl border border-stone-200 cursor-pointer">
+                                            <span class="text-xs font-bold text-stone-800">🥛 豆漿 (5)</span>
+                                            <input type="color" id="color-soy" value="#3B82F6" onchange="updateDrinkChart()" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-indigo-600 text-white rounded-2xl p-5 sm:p-6">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-200">PART 2 統整金句</span>
+                            <p class="text-base sm:text-lg font-black mt-1">「好的配色不只是讓圖表更漂亮，而是讓讀者更容易找到需要的資訊。」</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PART 3｜視覺感知實驗與 AI 查證 -->
+            <section id="part3" class="scroll-mt-24">
+                <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-6 sm:px-10 sm:py-8 border-b border-stone-100 bg-gradient-to-r from-rose-50/70 to-white">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-xs font-black tracking-wider uppercase text-rose-700 bg-rose-100 px-3 py-1 rounded-full">PART 3｜06–13 分鐘</span>
+                            <span class="text-xs font-bold text-stone-400">主講：吳妙妍、朱彦安</span>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-black text-stone-900">視覺感知實驗與 AI 資訊查證</h3>
+                        <p class="text-sm sm:text-base text-stone-600 mt-2 max-w-3xl">
+                            書籍偏好調查數據（小說 12、科普 10、漫畫 8、歷史 6）。先參與 A/B 讀者視覺實驗，再挑戰抓包模擬 AI 的推論錯誤！
+                        </p>
+                    </div>
+
+                    <div class="p-6 sm:p-10 space-y-10">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                            <div class="lg:col-span-7 space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="inline-flex rounded-xl bg-stone-100 p-1">
+                                        <button type="button" id="btnVerA" onclick="switchBookVersion('A')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-stone-600 hover:text-stone-900 transition">版本 A（強調小說）</button>
+                                        <button type="button" id="btnVerB" onclick="switchBookVersion('B')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-rose-600 shadow-sm transition">版本 B（歷史標鮮紅）</button>
+                                    </div>
+                                    <button type="button" onclick="randomizeBookVersion()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold transition">🎲 隨機抽籤版本</button>
+                                </div>
+
+                                <div class="bg-paper rounded-2xl p-5 border border-stone-200">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span id="currentVersionTag" class="text-xs font-bold text-rose-600">目前顯示：版本 B（將歷史 6 票標示為高彩度鮮紅）</span>
+                                        <button type="button" onclick="toggleRawBookData()" class="text-xs font-bold text-indigo-600 hover:underline">📊 原始數據</button>
+                                    </div>
+                                    <div class="h-64 sm:h-72"><canvas id="part3BookChart"></canvas></div>
+                                </div>
+
+                                <div id="rawBookDataTable" class="hidden bg-indigo-50/70 rounded-2xl p-4 border border-indigo-100">
+                                    <p class="text-xs font-bold text-indigo-800 mb-2">📋 原始調查數據（總人數：36 人）</p>
+                                    <div class="grid grid-cols-4 gap-2 text-center">
+                                        <div class="bg-white p-2.5 rounded-xl border border-indigo-100"><div class="text-xs text-stone-500">小說</div><div class="text-lg font-black text-indigo-700">12 人</div></div>
+                                        <div class="bg-white p-2.5 rounded-xl border border-indigo-100"><div class="text-xs text-stone-500">科普</div><div class="text-lg font-black text-stone-700">10 人</div></div>
+                                        <div class="bg-white p-2.5 rounded-xl border border-indigo-100"><div class="text-xs text-stone-500">漫畫</div><div class="text-lg font-black text-stone-700">8 人</div></div>
+                                        <div class="bg-white p-2.5 rounded-xl border border-indigo-100"><div class="text-xs text-stone-500">歷史</div><div class="text-lg font-black text-rose-600">6 人</div></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-5 bg-paper rounded-2xl p-5 sm:p-6 border border-stone-200 space-y-4">
+                                <div>
+                                    <span class="text-xs font-extrabold text-teal-700 uppercase tracking-wider">📝 讀者實驗 3 題快速作答</span>
+                                    <h4 class="font-black text-stone-900 text-lg mt-0.5">記錄你的第一眼直覺</h4>
+                                </div>
+                                <div class="space-y-3 text-sm">
+                                    <div>
+                                        <label class="block font-bold text-stone-700 mb-1">1. 你第一眼注意到哪類書籍？</label>
+                                        <select id="expQ1" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                            <option value="">請選擇...</option><option value="小說">小說</option><option value="科普">科普</option><option value="漫畫">漫畫</option><option value="歷史">歷史</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-stone-700 mb-1">2. 根據圖表，實際哪類最受歡迎？</label>
+                                        <select id="expQ2" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                            <option value="">請選擇...</option><option value="小說">小說</option><option value="科普">科普</option><option value="漫畫">漫畫</option><option value="歷史">歷史</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-stone-700 mb-1">3. 你認為這張圖表最想強調什麼？</label>
+                                        <select id="expQ3" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                            <option value="">請選擇...</option><option value="小說最多人喜歡">小說最多人喜歡</option><option value="歷史類很特別或需要被注意">歷史類很特別或需要被注意</option><option value="四種書籍人數分布">四種書籍人數分布</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="submitReaderExperiment()" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm transition active:scale-95">送出實驗觀察</button>
+                                <div id="expFeedbackBox" class="hidden p-4 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-stone-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                                <div class="lg:col-span-6 space-y-3">
+                                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-extrabold">🤖 AI 資訊查證挑戰</div>
+                                    <h4 class="text-xl sm:text-2xl font-black">模擬 AI 判讀結論</h4>
+                                    <blockquote class="bg-stone-800 border-l-4 border-rose-500 p-4 rounded-r-2xl text-stone-200 text-sm sm:text-base leading-relaxed">
+                                        「歷史類書籍在圖表中最醒目，因此是學生最喜愛的書籍類型。」
+                                    </blockquote>
+                                    <p class="text-xs text-stone-400">核心金句：「第一眼注意到的資訊，不一定是數值最大的資訊。應回到原始數據進行查證。」</p>
+                                </div>
+                                <div class="lg:col-span-6 space-y-3">
+                                    <p class="text-xs font-bold text-stone-300">步驟 1：你同意這則 AI 結論嗎？</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <button type="button" onclick="selectAiVerdict('agree')" class="px-4 py-3 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-sm font-bold transition text-left">👍 同意 AI 的結論</button>
+                                        <button type="button" onclick="selectAiVerdict('disagree')" class="px-4 py-3 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-sm font-bold transition text-left">🚨 抓包！AI 推論錯誤</button>
+                                    </div>
+                                    <div id="aiEvidenceBox" class="hidden pt-2 space-y-2">
+                                        <p class="text-xs font-bold text-amber-300">步驟 2：請選出最正確的查證依據：</p>
+                                        <button type="button" onclick="checkAiEvidence('wrong')" class="w-full text-left px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs sm:text-sm transition">A. 因為歷史類的長條放在最下面，所以不重要</button>
+                                        <button type="button" onclick="checkAiEvidence('correct')" class="w-full text-left px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs sm:text-sm transition">B. 核對原始數據：小說 12 人才是最多，歷史 6 人其實最少，AI 把「視覺醒目」誤當成「數值最大」</button>
+                                    </div>
+                                    <div id="aiFactFeedback" class="hidden p-4 rounded-xl text-sm leading-relaxed"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PART 4｜數據藝術畫布 -->
+            <section id="part4" class="scroll-mt-24">
+                <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-6 sm:px-10 sm:py-8 border-b border-stone-100 bg-gradient-to-r from-teal-50/70 to-white">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-xs font-black tracking-wider uppercase text-teal-700 bg-teal-100 px-3 py-1 rounded-full">PART 4｜13–18 分鐘</span>
+                            <span class="text-xs font-bold text-stone-400">主講：陳婷芸</span>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-black text-stone-900">數據藝術：我的生活數據畫布</h3>
+                        <p class="text-sm sm:text-base text-stone-600 mt-2 max-w-3xl">
+                            將一天 24 小時的客觀數據，結合色彩的情緒聯想，轉化為兼具資訊與溫度的圓點藝術作品！
+                        </p>
+                    </div>
+
+                    <div class="p-6 sm:p-10 space-y-14">
+                        <!-- 區塊 A：24 小時畫布 -->
+                        <div class="space-y-6">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <span class="text-xs font-extrabold text-teal-700 uppercase tracking-wider">區塊 A</span>
+                                    <h4 class="text-xl font-black text-stone-900">24 小時生活數據畫布</h4>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-xs font-bold text-stone-500">情緒配色預設：</span>
+                                    <button type="button" onclick="applyLifeTheme('ocean')" class="px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 hover:bg-sky-100 text-xs font-bold text-sky-800 transition">🌊 平靜海洋</button>
+                                    <button type="button" onclick="applyLifeTheme('sun')" class="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-xs font-bold text-amber-800 transition">☀️ 活力暖陽</button>
+                                    <button type="button" onclick="applyLifeTheme('pastel')" class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-xs font-bold text-rose-800 transition">🌸 柔和粉彩</button>
+                                    <button type="button" onclick="resetLifeHours()" class="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700 transition">重置</button>
+                                </div>
+                            </div>
+
+                            <div class="bg-paper rounded-2xl p-4 sm:p-5 border border-stone-200">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <span class="text-xs font-bold text-stone-600">自由加減各活動時數與更換代表色：</span>
+                                    <span id="totalHoursBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-teal-100 text-teal-800">總計：24 / 24 小時（剛剛好！）</span>
+                                </div>
+                                <div id="lifeControlsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                                <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 flex flex-col justify-between">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <h5 class="font-extrabold text-stone-800 text-sm sm:text-base">傳統統計圖表</h5>
+                                        <div class="inline-flex rounded-lg bg-stone-100 p-0.5 text-xs font-bold">
+                                            <button type="button" id="btnLifePie" onclick="setLifeChartType('doughnut')" class="px-2.5 py-1 rounded-md bg-white text-stone-900 shadow-sm">圓餅圖</button>
+                                            <button type="button" id="btnLifeBar" onclick="setLifeChartType('bar')" class="px-2.5 py-1 rounded-md text-stone-500 hover:text-stone-900">長條圖</button>
+                                        </div>
+                                    </div>
+                                    <div class="h-64 sm:h-72 flex items-center justify-center"><canvas id="part4LifeChart"></canvas></div>
+                                    <p class="text-xs text-stone-400 mt-4 text-center">註：藍色常聯想到平靜、橘色常聯想到活力，但色彩感受因人而異。</p>
+                                </div>
+
+                                <div class="lg:col-span-7 bg-stone-900 rounded-3xl p-6 sm:p-7 text-white shadow-xl flex flex-col justify-between">
+                                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                        <div>
+                                            <span class="text-[11px] font-bold tracking-widest uppercase text-amber-400">DATA ART CANVAS</span>
+                                            <h5 class="text-lg sm:text-xl font-black">24 顆圓點數據藝術畫布</h5>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <div class="inline-flex rounded-xl bg-stone-800 p-1 text-xs font-bold">
+                                                <button type="button" id="btnArtGrid" onclick="setArtLayout('grid')" class="px-3 py-1.5 rounded-lg bg-white text-stone-900 transition">6×4 網格</button>
+                                                <button type="button" id="btnArtClock" onclick="setArtLayout('clock')" class="px-3 py-1.5 rounded-lg text-stone-300 hover:text-white transition">🕒 時鐘圓環</button>
+                                            </div>
+                                            <button type="button" onclick="downloadArtCanvas()" class="px-3.5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-stone-950 text-xs font-extrabold transition active:scale-95">⬇️ 下載 PNG</button>
+                                        </div>
+                                    </div>
+                                    <div id="artCanvasStage" class="my-2 min-h-[260px] sm:min-h-[300px] flex items-center justify-center bg-stone-800/60 rounded-2xl border border-stone-700/80 p-4"></div>
+                                    <div class="mt-4 space-y-3">
+                                        <div id="artDotInfo" class="bg-stone-800 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-stone-300 flex items-center justify-between">
+                                            <span>👆 點擊或滑過任一圓點，查看該小時的活動</span>
+                                            <span class="text-stone-400">1 圓點 ＝ 1 小時</span>
+                                        </div>
+                                        <div id="artLegend" class="flex flex-wrap gap-3 text-xs"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <canvas id="exportArtCanvas" width="1200" height="820" class="hidden"></canvas>
+                        <hr class="border-stone-200">
+
+                        <!-- 區塊 B：CSV 自動製圖 -->
+                        <div class="bg-paper rounded-3xl p-6 sm:p-8 border border-stone-200">
+                            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                                <div>
+                                    <span class="text-xs font-extrabold text-indigo-600 uppercase tracking-wider">區塊 B｜自由製圖實作</span>
+                                    <h4 class="text-xl sm:text-2xl font-black text-stone-900 mt-0.5">我的資料自己畫（CSV 自動生成圖表）</h4>
+                                    <p class="text-sm text-stone-600 mt-1">上傳兩欄式 `.csv`（項目, 數值），或一鍵載入內建教學範例，立即生成圖表並下載 PNG。</p>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" onclick="loadSampleCsv('club')" class="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:border-indigo-400 text-stone-700 font-bold text-xs shadow-sm transition">🏀 班級課外活動</button>
+                                    <button type="button" onclick="loadSampleCsv('temp')" class="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:border-indigo-400 text-stone-700 font-bold text-xs shadow-sm transition">🌡️ 一週氣溫變化</button>
+                                    <label class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs shadow-sm cursor-pointer transition flex items-center">
+                                        📤 上傳 CSV 檔
+                                        <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="handleCsvUpload(event)">
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                                <div class="lg:col-span-8 bg-white rounded-2xl p-5 border border-stone-200">
+                                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            <select id="csvChartType" onchange="renderCsvChart()" class="text-xs font-bold text-stone-700 bg-paper border border-stone-200 rounded-lg px-2.5 py-1.5 focus:outline-none">
+                                                <option value="bar">長條圖 (Bar)</option>
+                                                <option value="line">折線圖 (Line)</option>
+                                                <option value="pie">圓餅圖 (Pie)</option>
+                                            </select>
+                                            <select id="csvColorTheme" onchange="renderCsvChart()" class="text-xs font-bold text-stone-700 bg-paper border border-stone-200 rounded-lg px-2.5 py-1.5 focus:outline-none">
+                                                <option value="indigo">靛藍主題</option>
+                                                <option value="amber">溫暖琥珀</option>
+                                                <option value="teal">湖水青綠</option>
+                                                <option value="coral">珊瑚紅調</option>
+                                                <option value="multi">多色質感</option>
+                                            </select>
+                                        </div>
+                                        <button type="button" onclick="downloadCsvChartPng()" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-sm transition active:scale-95">⬇️ 下載圖表 PNG</button>
+                                    </div>
+                                    <div class="h-64 sm:h-72"><canvas id="csvGeneratedChart"></canvas></div>
+                                </div>
+
+                                <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-stone-200 flex flex-col justify-between">
+                                    <div>
+                                        <h5 class="font-bold text-stone-800 text-sm mb-2">目前資料預覽</h5>
+                                        <div id="csvPreviewBox" class="text-xs font-mono bg-paper p-3 rounded-xl border border-stone-200 max-h-52 overflow-y-auto text-stone-600 whitespace-pre-wrap"></div>
+                                    </div>
+                                    <div id="csvStatusMsg" class="mt-3 text-xs font-bold text-teal-700"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PART 5｜出口票數位評量 & 全班個人互評 -->
+            <section id="part5" class="scroll-mt-24">
+                <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-6 sm:px-10 sm:py-8 border-b border-stone-100 bg-gradient-to-r from-stone-100 to-white">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-xs font-black tracking-wider uppercase text-stone-700 bg-stone-200 px-3 py-1 rounded-full">PART 5｜18–20 分鐘</span>
+                            <span class="text-xs font-bold text-stone-400">出口票評量・全班互評貼紙</span>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-black text-stone-900">數位評量（出口票）與全班互評</h3>
+                        <p class="text-sm sm:text-base text-stone-600 mt-2">
+                            完成 5 題出口票並送出給老師，即可即時查看詳解；下方也能為全班同學送上正向亮點貼紙！
+                        </p>
+                    </div>
+
+                    <div class="p-6 sm:p-10 space-y-10">
+                        <!-- 姓名確認提示列 -->
+                        <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">🧑‍🎓</span>
+                                <div>
+                                    <div class="text-sm font-black text-stone-900">作答同學姓名（必選，以同步給老師）</div>
+                                    <p class="text-xs text-stone-500">與頂部導覽列「我是：」同步，送出後將即時更新教師端答案統計</p>
+                                </div>
+                            </div>
+                            <select id="quizStudentSelect" class="w-full sm:w-56 px-3.5 py-2.5 rounded-xl border border-indigo-300 bg-white text-sm font-black text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="">請選擇你的姓名</option>
+                            </select>
+                        </div>
+
+                        <!-- 5 題出口票 -->
+                        <div id="quizContainer" class="space-y-4">
+                            <div class="p-5 rounded-2xl bg-paper border border-stone-200">
+                                <p class="font-bold text-stone-900 text-sm sm:text-base mb-3">1. 在統計圖表中，鮮豔的顏色是否代表該項目的數值一定比較大？</p>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q1" value="A" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">A. 是的，顏色越鮮豔代表數值越高</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q1" value="B" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">B. 不一定，色彩只影響視覺醒目程度，仍須核對實際數值與座標軸</span>
+                                    </label>
+                                </div>
+                                <div id="q1-feedback" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm"></div>
+                            </div>
+
+                            <div class="p-5 rounded-2xl bg-paper border border-stone-200">
+                                <p class="font-bold text-stone-900 text-sm sm:text-base mb-3">2. 如果要呈現「一天 24 小時的時間分配（部分與整體比例）」，最適合使用哪一種圖表？</p>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q2" value="A" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">A. 圓餅圖、甜甜圈圖，或 24 顆圓點比例圖</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q2" value="B" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">B. 散佈圖（Scatter Plot）</span>
+                                    </label>
+                                </div>
+                                <div id="q2-feedback" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm"></div>
+                            </div>
+
+                            <div class="p-5 rounded-2xl bg-paper border border-stone-200">
+                                <p class="font-bold text-stone-900 text-sm sm:text-base mb-3">3. 如何讓圖表同時兼具「視覺美感」與「資訊正確性」？</p>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q3" value="A" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">A. 保持誠實的數據與座標比例，並善用「強調色＋中性色」引導重點</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q3" value="B" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">B. 將所有長條都塗上最高彩度的彩虹色，並隱藏座標軸數字</span>
+                                    </label>
+                                </div>
+                                <div id="q3-feedback" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm"></div>
+                            </div>
+
+                            <div class="p-5 rounded-2xl bg-paper border border-stone-200">
+                                <p class="font-bold text-stone-900 text-sm sm:text-base mb-3">4. 若長條圖將 Y 軸起點從 0 截斷改為 75，最容易產生什麼視覺誤導？</p>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q4" value="A" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">A. 誇大項目之間的差距，讓小幅成長看起來像倍數暴增</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q4" value="B" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">B. 讓所有長條高度看起來完全相同</span>
+                                    </label>
+                                </div>
+                                <div id="q4-feedback" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm"></div>
+                            </div>
+
+                            <div class="p-5 rounded-2xl bg-paper border border-stone-200">
+                                <p class="font-bold text-stone-900 text-sm sm:text-base mb-3">5. 當生成式 AI 針對圖表提出結論時，我們應該如何應對？</p>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q5" value="A" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">A. AI 不會犯錯，直接採用即可</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-stone-200 hover:border-indigo-400 cursor-pointer transition">
+                                        <input type="radio" name="q5" value="B" class="w-4 h-4 accent-indigo-600"><span class="text-sm text-stone-700">B. 保持批判思考，回到原始數據與圖表比例進行事實查證</span>
+                                    </label>
+                                </div>
+                                <div id="q5-feedback" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm"></div>
+                            </div>
+                        </div>
+
+                        <!-- 送出批改與同步按鈕 -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button" onclick="submitStudentQuiz()" class="px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm sm:text-base shadow-md transition active:scale-95">
+                                ✓ 送出批改並同步給老師
+                            </button>
+                            <button type="button" onclick="resetStudentQuiz()" class="px-5 py-3.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm transition">
+                                清空選項
+                            </button>
+                            <div id="quizScoreBanner" class="hidden px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base"></div>
+                        </div>
+
+                        <!-- 學生端：🌟 給同學送出互評亮點貼紙（無分組） -->
+                        <div class="bg-gradient-to-br from-amber-50/80 via-white to-indigo-50/70 rounded-3xl p-6 sm:p-8 border-2 border-amber-200 space-y-5">
+                            <div>
+                                <span class="text-xs font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">🌟 同儕正向互評</span>
+                                <h4 class="text-xl sm:text-2xl font-black text-stone-900 mt-1.5">給同學送出互評亮點貼紙</h4>
+                                <p class="text-xs sm:text-sm text-stone-600 mt-1">點選全班 35 位名單中任一位同學，點擊貼紙即可即時同步到老師的大螢幕排行榜！</p>
+                            </div>
+
+                            <div class="space-y-3">
+                                <input id="studentPeerSearch" type="text" placeholder="🔍 輸入姓名搜尋同學..." oninput="renderStudentPeerGrid()" class="w-full sm:w-72 px-4 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                <div id="studentPeerGrid" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1"></div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <span class="text-xs font-bold text-stone-500">目前選中的同學：</span>
+                                        <span id="studentSelectedPeerName" class="text-lg font-black text-indigo-700 ml-1">請先點擊上方任一位同學</span>
+                                    </div>
+                                    <div id="studentSelectedPeerBadges" class="flex flex-wrap gap-1.5 text-xs font-bold"></div>
+                                </div>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                    <button type="button" onclick="sendPeerSticker('insight')" class="px-3 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 text-amber-900 font-extrabold text-xs sm:text-sm transition">💡 觀點超犀利</button>
+                                    <button type="button" onclick="sendPeerSticker('aesthetic')" class="px-3 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 border border-indigo-200 text-indigo-900 font-extrabold text-xs sm:text-sm transition">🎨 配色最有美感</button>
+                                    <button type="button" onclick="sendPeerSticker('factcheck')" class="px-3 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-200 text-rose-900 font-extrabold text-xs sm:text-sm transition">🔍 AI 查證最精準</button>
+                                    <button type="button" onclick="sendPeerSticker('teamwork')" class="px-3 py-3 rounded-xl bg-teal-50 hover:bg-teal-100 active:scale-95 border border-teal-200 text-teal-900 font-extrabold text-xs sm:text-sm transition">👏 勇於發表鼓勵</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 三大核心原則 -->
+                        <div class="pt-6 border-t border-stone-200">
+                            <div class="text-center mb-6">
+                                <span class="text-xs font-extrabold tracking-widest uppercase text-stone-400">課程核心統整</span>
+                                <h4 class="text-2xl sm:text-3xl font-black text-stone-900 mt-1">好圖表的三大黃金原則</h4>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-6">
+                                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-black text-lg mb-3">01</div>
+                                    <h5 class="text-xl font-black text-stone-900 mb-1.5">數據要正確</h5>
+                                    <p class="text-sm text-stone-600 leading-relaxed">不截斷誤導座標軸，忠實呈現原始數值與比例，並主動查證 AI 推論。</p>
+                                </div>
+                                <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-6">
+                                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-lg mb-3">02</div>
+                                    <h5 class="text-xl font-black text-stone-900 mb-1.5">資訊要清楚</h5>
+                                    <p class="text-sm text-stone-600 leading-relaxed">善用強調色與中性灰建立視覺層級，讓讀者一眼就能找到關鍵資訊。</p>
+                                </div>
+                                <div class="bg-teal-50/80 border border-teal-200 rounded-2xl p-6">
+                                    <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-black text-lg mb-3">03</div>
+                                    <h5 class="text-xl font-black text-stone-900 mb-1.5">設計要有意義</h5>
+                                    <p class="text-sm text-stone-600 leading-relaxed">色彩與形式不只是裝飾，更能傳達生活故事、情緒聯想與美感溫度。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 學生端頁尾（含教師端入口按鈕） -->
+        <footer class="bg-white border-t border-stone-200 py-8 px-4 text-center text-sm text-stone-500">
+            <p class="font-bold text-stone-800">《數據的色彩美學：從統計圖表識讀到數據藝術創作》互動式翻轉學習平台</p>
+            <p class="text-xs mt-1">設計團隊：朱彦安、吳妙妍、陳婷芸、張騉翔｜國中七年級 數學 × 視覺藝術</p>
+            <div class="mt-4">
+                <a id="btnFooterTeacherAuth" href="#teacher" class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-500 hover:text-indigo-600 transition px-4 py-2 rounded-full border border-stone-200 hover:border-indigo-300 bg-paper cursor-pointer">
+                    <span>👩‍🏫</span>
+                    <span>進入教師端後台（#teacher）</span>
+                </a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- =========================================================================
+         介面 2：👩‍🏫 教師端即時互動中控台（密碼驗證通過後顯示）
+    ========================================================================= -->
+    <div id="teacherView" class="hidden min-h-screen bg-stone-950 text-stone-100 flex flex-col">
+        <!-- 教師端頂部列 -->
+        <header class="sticky top-0 z-40 bg-stone-900/95 backdrop-blur border-b border-stone-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-stone-950 flex items-center justify-center text-xl font-black shadow-md">👩‍🏫</div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-base sm:text-xl font-black text-white tracking-tight">教師端即時互動中控台</h1>
+                            <span id="teacherSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span>Firebase 共用資料庫同步中</span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-stone-400 hidden sm:block">《數據的色彩美學》全班 35 位個人名單｜一鍵抽人・即時答案統計・個人互評排行榜</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnOpenQrTeacher" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 font-black text-xs sm:text-sm transition shadow-sm cursor-pointer">
+                        📱 學生端投影 QR Code
+                    </button>
+                    <button id="btnCopyTeacherUrl" type="button" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+                        📋 複製教師端網址
+                    </button>
+                    <button id="btnLockReturnStudent" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-bold text-xs sm:text-sm transition shadow-sm cursor-pointer">
+                        🔒 鎖定並返回學生端
+                    </button>
+                </div>
+            </div>
+
+            <!-- 教師端三大功能分頁列 -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 flex items-center gap-2 overflow-x-auto">
+                <button type="button" id="tTabBtn-draw" onclick="switchTeacherTab('draw')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-amber-500 text-stone-950 shadow-sm whitespace-nowrap transition cursor-pointer">
+                    🎲 一鍵抽人
+                </button>
+                <button type="button" id="tTabBtn-stats" onclick="switchTeacherTab('stats')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-stone-800 text-stone-300 hover:bg-stone-700 border border-stone-700 whitespace-nowrap transition cursor-pointer">
+                    📊 即時答案統計
+                </button>
+                <button type="button" id="tTabBtn-peer" onclick="switchTeacherTab('peer')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-stone-800 text-stone-300 hover:bg-stone-700 border border-stone-700 whitespace-nowrap transition cursor-pointer">
+                    🏆 全班個人互評排行榜
+                </button>
+            </div>
+        </header>
+
+        <!-- 教師端主內容區 -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full">
+
+            <!-- ===== 模組一：🎲 一鍵抽人 ===== -->
+            <section id="tTab-draw" class="space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                    <!-- 左側：超大姓名舞台 -->
+                    <div class="lg:col-span-8 bg-gradient-to-br from-stone-900 via-stone-900 to-indigo-950 rounded-3xl p-6 sm:p-10 border border-stone-800 shadow-2xl flex flex-col justify-between space-y-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                            <span class="text-amber-400 tracking-widest uppercase">ONE-CLICK LUCKY DRAW</span>
+                            <span id="drawPoolBadge" class="px-3 py-1 rounded-full bg-white/10 text-stone-200">候選池：35 人（未抽：35 人）</span>
+                        </div>
+
+                        <div class="py-12 px-4 rounded-2xl bg-black/30 border border-white/10 text-center">
+                            <div id="drawnNameDisplay" class="text-5xl sm:text-7xl lg:text-8xl font-black tracking-widest text-white">準備抽人</div>
+                            <div id="drawnMetaDisplay" class="text-xs sm:text-sm text-stone-400 mt-4">點擊下方大按鈕，0.5 秒立即抽出一位同學</div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <button type="button" id="btnOneClickDraw" onclick="runTeacherDraw()" class="w-full py-4 sm:py-5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 font-black text-xl sm:text-2xl shadow-lg transition cursor-pointer">
+                                🎲 點一下立即抽人
+                            </button>
+
+                            <div id="drawnActionRow" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <button type="button" onclick="rewardDrawnBonus()" class="py-3.5 rounded-xl bg-teal-500 hover:bg-teal-400 active:scale-95 text-stone-950 font-black text-sm sm:text-base transition cursor-pointer">
+                                    👏 回答加分 (+1)
+                                </button>
+                                <button type="button" onclick="rewardDrawnSticker()" class="py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:scale-95 text-white font-black text-sm sm:text-base transition cursor-pointer">
+                                    🌟 幫他互評按讚 (+1)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右側：設定開關與隨機快問快答題庫 -->
+                    <div class="lg:col-span-4 flex flex-col gap-5">
+                        <div class="bg-stone-900 rounded-3xl p-5 border border-stone-800 space-y-3.5">
+                            <h3 class="text-sm font-black text-white">⚙️ 抽選設定</h3>
+                            <label class="flex items-center gap-3 text-sm text-stone-300 cursor-pointer">
+                                <input type="checkbox" id="chkNoRepeat" checked onchange="updateTeacherDrawPool()" class="w-4 h-4 accent-amber-500">
+                                <span>不重複抽（優先未點過）</span>
+                            </label>
+                            <label class="flex items-center gap-3 text-sm text-stone-300 cursor-pointer">
+                                <input type="checkbox" id="chkExcludeHosts" onchange="updateTeacherDrawPool()" class="w-4 h-4 accent-amber-500">
+                                <span>排除講者/老師（楊子奇、張志銘、張騉翔、吳妙妍、陳婷芸、朱彦安）</span>
+                            </label>
+                        </div>
+
+                        <div class="bg-stone-900 rounded-3xl p-5 border border-stone-800 flex-1 flex flex-col justify-between space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-black text-amber-400 uppercase">💬 隨機回測題庫</span>
+                                    <button type="button" onclick="nextRandomQuestion()" class="px-3 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-bold text-white border border-stone-700 transition cursor-pointer">換一題 ↻</button>
+                                </div>
+                                <div id="quickQuestionText" class="bg-stone-950/70 p-4 rounded-2xl border border-stone-800 text-sm sm:text-base font-bold text-stone-100 leading-relaxed min-h-[120px] flex items-center">
+                                    【Part 1】如果長條圖的 Y 軸從 75 開始而不是 0，會對讀者造成什麼視覺錯覺？
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-stone-400">抽中同學後直接投影提問，答對即可按下「回答加分」即時寫入資料庫！</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 35 人在場／已抽過狀態小標籤 -->
+                <div class="bg-stone-900 rounded-3xl p-5 border border-stone-800 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-stone-400">點擊姓名可切換「在場／缺席」（綠點＝本輪已抽過）：</span>
+                        <button type="button" onclick="resetAllDrawnCounts()" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-rose-400 text-xs font-bold border border-stone-700 transition cursor-pointer">
+                            ↺ 一鍵重置點名次數
+                        </button>
+                    </div>
+                    <div id="teacherRosterChips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </section>
+
+            <!-- ===== 模組二：📊 即時答案統計 ===== -->
+            <section id="tTab-stats" class="hidden space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-stone-900 p-4 rounded-2xl border border-stone-800">
+                    <div class="text-xs sm:text-sm font-bold text-stone-300">PART 5 出口票即時作答統計（自動合併學生線上送出＋教師現場手動計票）</div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="simulate35Quiz()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition cursor-pointer">⚡ 模擬 35 人作答</button>
+                        <button type="button" onclick="exportQuizStatsCsv()" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-white font-bold text-xs transition cursor-pointer">⬇️ 匯出統計 CSV</button>
+                        <button type="button" onclick="clearAllQuizStats()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs transition cursor-pointer">🗑️ 重置統計</button>
+                    </div>
+                </div>
+
+                <!-- 3 張即時數據卡 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-stone-900 rounded-2xl p-5 border border-stone-800">
+                        <div class="text-xs font-bold text-stone-400">已繳交人數</div>
+                        <div id="statSubmittedCount" class="text-3xl font-black text-white mt-1">0 / 35 人</div>
+                    </div>
+                    <div class="bg-stone-900 rounded-2xl p-5 border border-stone-800">
+                        <div class="text-xs font-bold text-stone-400">全班平均答對題數</div>
+                        <div id="statAvgScore" class="text-3xl font-black text-amber-400 mt-1">0.0 / 5 題</div>
+                    </div>
+                    <div class="bg-stone-900 rounded-2xl p-5 border border-stone-800">
+                        <div class="text-xs font-bold text-stone-400">最需講解題目（答對率最低）</div>
+                        <div id="statHardestQ" class="text-2xl font-black text-rose-400 mt-1">--</div>
+                    </div>
+                </div>
+
+                <!-- 兩張即時互動 Chart.js 圖表 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-stone-900 rounded-3xl p-5 border border-stone-800">
+                        <h3 class="text-sm font-black text-white mb-3">各題 A / B 選項分布長條圖（綠＝正解、紅＝干擾項）</h3>
+                        <div class="h-64"><canvas id="teacherAbChart"></canvas></div>
+                    </div>
+                    <div class="bg-stone-900 rounded-3xl p-5 border border-stone-800">
+                        <h3 class="text-sm font-black text-white mb-3">第 1～5 題各題答對率 (%) 長條圖</h3>
+                        <div class="h-64"><canvas id="teacherAccChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- 現場舉手手動計票微調面板 -->
+                <div class="bg-stone-900 rounded-3xl p-5 border border-stone-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-black text-white">✋ 現場舉手手動計票（A / B 選項 +1 / -1 微調鈕）</h3>
+                        <span class="text-xs text-stone-400">即時寫入共用資料庫</span>
+                    </div>
+                    <div id="manualVotesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+                </div>
+
+                <!-- 全班 35 人作答狀況一覽表 -->
+                <div class="bg-stone-900 rounded-3xl p-5 border border-stone-800 space-y-3">
+                    <h3 class="text-sm font-black text-white">📋 全班 35 人作答狀況一覽表</h3>
+                    <div class="overflow-x-auto max-h-80">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-stone-400 border-b border-stone-800 sticky top-0 bg-stone-900">
+                                <tr>
+                                    <th class="py-2.5 px-3">姓名</th>
+                                    <th class="py-2.5 px-3">狀態</th>
+                                    <th class="py-2.5 px-3">得分</th>
+                                    <th class="py-2.5 px-2 text-center">Q1 (B)</th>
+                                    <th class="py-2.5 px-2 text-center">Q2 (A)</th>
+                                    <th class="py-2.5 px-2 text-center">Q3 (A)</th>
+                                    <th class="py-2.5 px-2 text-center">Q4 (A)</th>
+                                    <th class="py-2.5 px-2 text-center">Q5 (B)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentSubmissionTableBody" class="divide-y divide-stone-800/80"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== 模組三：🏆 全班個人互評排行榜 ===== -->
+            <section id="tTab-peer" class="hidden space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-stone-900 p-4 rounded-2xl border border-stone-800">
+                    <div class="text-xs sm:text-sm font-bold text-stone-300">總分 ＝ 互評亮點貼紙總數 ＋ 回答加分（與學生端即時同步）</div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportPeerCsv()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs transition cursor-pointer">⬇️ 匯出全班數據 CSV</button>
+                        <button type="button" onclick="resetAllPeerScores()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs transition cursor-pointer">🗑️ 歸零所有互評積分</button>
+                    </div>
+                </div>
+
+                <!-- 前三名榮譽卡片 -->
+                <div id="topThreeHonorCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+                <!-- Top 10 個人互評人氣長條圖 -->
+                <div class="bg-stone-900 rounded-3xl p-5 sm:p-6 border border-stone-800">
+                    <h3 class="text-base font-black text-amber-400 mb-4">🏆 Top 10 個人互評人氣長條圖</h3>
+                    <div class="h-72"><canvas id="teacherPeerTopChart"></canvas></div>
+                </div>
+
+                <!-- 35 人個人互評卡片 -->
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h3 class="text-sm font-black text-white">👥 全班 35 位同學個人互評卡片（老師亦可直接點擊加貼紙）</h3>
+                        <input id="teacherPeerSearch" type="text" placeholder="🔍 搜尋同學姓名..." oninput="renderTeacherPeerCards()" class="px-4 py-2 rounded-xl bg-stone-900 border border-stone-700 text-sm text-white placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500 w-full sm:w-64">
+                    </div>
+                    <div id="teacherPeerCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+                </div>
+
+                <!-- 完整 35 人數據總表 -->
+                <div class="bg-stone-900 rounded-3xl p-5 border border-stone-800 space-y-3">
+                    <h3 class="text-sm font-black text-white">📊 完整 35 人數據總表（出口票得分・點名次數・互評明細）</h3>
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-stone-400 border-b border-stone-800 sticky top-0 bg-stone-900">
+                                <tr>
+                                    <th class="py-2.5 px-3">排名</th>
+                                    <th class="py-2.5 px-3">姓名</th>
+                                    <th class="py-2.5 px-3 text-center">出口票得分</th>
+                                    <th class="py-2.5 px-3 text-center">被點名</th>
+                                    <th class="py-2.5 px-3 text-center">回答加分</th>
+                                    <th class="py-2.5 px-2 text-center">💡 觀點</th>
+                                    <th class="py-2.5 px-2 text-center">🎨 配色</th>
+                                    <th class="py-2.5 px-2 text-center">🔍 查證</th>
+                                    <th class="py-2.5 px-2 text-center">👏 鼓勵</th>
+                                    <th class="py-2.5 px-3 text-right">互評總分</th>
+                                </tr>
+                            </thead>
+                            <tbody id="full35SummaryTableBody" class="divide-y divide-stone-800/80"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== 🔒 教師端後台密碼驗證 Modal (z-[100]) ==================== -->
+    <div id="teacherAuthModal" class="fixed inset-0 z-[100] hidden bg-stone-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div id="teacherAuthCard" class="bg-white text-stone-900 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-5">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-stone-900 text-amber-400 flex items-center justify-center text-2xl mx-auto shadow-md">🔒</div>
+                <h3 class="text-2xl font-black text-stone-900">教師端身分驗證</h3>
+                <p class="text-xs sm:text-sm text-stone-500">請輸入管理密碼以進入教師中控台</p>
+            </div>
+
+            <form id="teacherAuthForm" class="space-y-4">
+                <div>
+                    <label for="teacherPasswordInput" class="sr-only">管理密碼</label>
+                    <input id="teacherPasswordInput" type="password" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼" class="w-full px-4 py-3 rounded-2xl border-2 border-stone-300 bg-paper text-center text-xl font-black tracking-[0.35em] focus:outline-none focus:border-indigo-600 focus:bg-white transition">
+                    <div class="mt-2 min-h-[1.25rem] text-center">
+                        <span id="teacherPasswordError" class="text-xs font-bold text-rose-600 hidden">❌ 密碼錯誤，請重新輸入</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button id="btnCancelTeacherAuth" type="button" class="py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm transition cursor-pointer">
+                        取消
+                    </button>
+                    <button id="btnConfirmTeacherAuth" type="submit" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-sm shadow-md transition cursor-pointer">
+                        確認進入
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 教室大螢幕投影 QR Code Modal (z-[90]) ==================== -->
+    <div id="qrModal" class="fixed inset-0 z-[90] hidden bg-stone-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white text-stone-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative border border-stone-200">
+            <button id="btnCloseQrModal" type="button" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 font-bold transition cursor-pointer">✕</button>
+            <div class="text-center">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2">學生端投影掃碼</span>
+                <h3 class="text-2xl font-black text-stone-900">手機掃描加入互動課堂</h3>
+                <p class="text-sm text-stone-500 mt-1">學生掃描後將直接進入純淨學生互動學習平台</p>
+                <div class="my-6 flex justify-center">
+                    <div id="qrcodeDisplay" class="p-4 bg-white rounded-2xl border-2 border-stone-200 shadow-inner inline-block"></div>
+                </div>
+                <div class="text-left bg-paper p-4 rounded-2xl border border-stone-200">
+                    <label for="qrUrlInput" class="block text-xs font-bold text-stone-600 mb-1.5">學生端網址（可手動修改更新）：</label>
+                    <div class="flex gap-2">
+                        <input id="qrUrlInput" type="text" value="https://leafy-chaja-8e7387.netlify.app" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button id="btnRegenerateQr" type="button" class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs transition cursor-pointer">更新</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Toast 訊息提示 ==================== -->
+    <div id="toastMsg" class="fixed bottom-6 right-6 z-[110] hidden bg-stone-900 border border-stone-700 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold"></div>
+
+    <!-- ==================== Firebase + 應用程式完整邏輯 ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, onSnapshot, collection, increment, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---------- 固定 35 人名單與題庫常數 ----------
+        const STUDENTS_35 = [
+            '張千芮', '李字仁', '黃嵩皓', '蔡和豈', '馮德毓',
+            '何鄗為', '簡唯宸', '吳妙妍', '蔡仕龍', '林憲杰',
+            '葉思函', '杜承翰', '朱彦安', '徐聖鈞', '陳子齊',
+            '謝豐遠', '楊子奇', '徐士婷', '徐孟婕', '張志銘',
+            '陳思曲', '張騉翔', '陳星諺', '林鈺閔', '許云豪',
+            '黃芷蔵', '許子翔', '許珮筠', '陳婷芸', '蘇奕棠',
+            '黃之妍', '李若憫', '王苡婕', '黃宥融', '葉芳君'
+        ];
+
+        const HOST_NAMES = ['楊子奇', '張志銘', '張騉翔', '吳妙妍', '陳婷芸', '朱彦安'];
+
+        const QUIZ_META = {
+            q1: { correct: 'B', label: 'Q1 色彩與數值', explain: '鮮豔的顏色只會提高視覺醒目程度，並不代表數值比較大，判讀時一定要核對實際數字。' },
+            q2: { correct: 'A', label: 'Q2 24小時圖表', explain: '圓餅圖、甜甜圈圖或 24 顆圓點比例圖最能直覺呈現「部分與整體（24 小時）」的占比。' },
+            q3: { correct: 'A', label: 'Q3 美感與正確', explain: '先確保數據與座標比例正確，再透過「強調色＋中性色」建立清晰的視覺層級。' },
+            q4: { correct: 'A', label: 'Q4 Y軸截斷', explain: '截斷 Y 軸會放大局部差異，讓微小的成長在視覺上顯得極度誇張。' },
+            q5: { correct: 'B', label: 'Q5 AI查證', explain: 'AI 可能受到視覺顯著性誤導，應回到原始數據與圖表比例進行事實查證。' }
+        };
+
+        const QUICK_QUESTIONS = [
+            '【Part 1】如果長條圖的 Y 軸從 75 開始而不是 0，會對讀者造成什麼視覺錯覺？',
+            '【Part 2】要讓「奶茶（12票）」在 4 種飲料中脫穎而出，其他 3 種飲料應該調整成什麼色彩？',
+            '【Part 3】AI 看到歷史類塗成鮮紅色就說它最受歡迎，這犯了什麼判讀錯誤？',
+            '【Part 4】用 24 顆圓點呈現一天作息，比起冷冰冰的數字表格有什麼優點？',
+            '【Part 5】請說出「好圖表三大黃金原則」中的其中一項，並舉一個例子！'
+        ];
+
+        const FIXED_STUDENT_URL = 'https://leafy-chaja-8e7387.netlify.app';
+        const TEACHER_PASSCODE = '2026';
+
+        // ---------- 記憶體備援狀態（避免 sandbox 環境 Storage SecurityError） ----------
+        let isTeacherUnlocked = false;
+
+        function getTeacherAuthState() {
+            if (isTeacherUnlocked) return true;
+            try {
+                if (window.sessionStorage && window.sessionStorage.getItem('teacher_auth') === 'true') {
+                    isTeacherUnlocked = true;
+                    return true;
+                }
+            } catch (e) {
+                // 忽略 sandboxed iframe 權限限制，改用記憶體變數
+            }
+            return false;
+        }
+
+        function setTeacherAuthState(val) {
+            isTeacherUnlocked = Boolean(val);
+            try {
+                if (window.sessionStorage) {
+                    if (val) window.sessionStorage.setItem('teacher_auth', 'true');
+                    else window.sessionStorage.removeItem('teacher_auth');
+                }
+            } catch (e) {
+                // 忽略 sandboxed iframe 權限限制
+            }
+        }
+
+        // ---------- 應用程式共享記憶體狀態 ----------
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isFirebaseReady = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        let studentsMap = {};
+        let manualVotes = {
+            q1: { A: 0, B: 0 }, q2: { A: 0, B: 0 }, q3: { A: 0, B: 0 }, q4: { A: 0, B: 0 }, q5: { A: 0, B: 0 }
+        };
+
+        function createEmptyStudent(name) {
+            return {
+                name,
+                present: true,
+                drawnCount: 0,
+                bonusPoints: 0,
+                stickers: { insight: 0, aesthetic: 0, factcheck: 0, teamwork: 0 },
+                quizSubmitted: false,
+                quizAnswers: { q1: '', q2: '', q3: '', q4: '', q5: '' },
+                quizScore: 0,
+                updatedAt: 0
+            };
+        }
+        STUDENTS_35.forEach(n => { studentsMap[n] = createEmptyStudent(n); });
+
+        let boundStudentName = '';
+        let studentSelectedPeer = '';
+        let currentDrawnStudent = '';
+        let isDrawingAnim = false;
+        let quickQIndex = 0;
+
+        // ---------- Toast 工具 ----------
+        function showToast(msg) {
+            const el = document.getElementById('toastMsg');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+        window.showToast = showToast;
+
+        // ---------- 教師端視圖切換與密碼驗證函式（全部明確掛載至 window） ----------
+        function showTeacherDashboard() {
+            const authModal = document.getElementById('teacherAuthModal');
+            const studentView = document.getElementById('studentView');
+            const teacherView = document.getElementById('teacherView');
+            if (authModal) authModal.classList.add('hidden');
+            if (studentView) studentView.classList.add('hidden');
+            if (teacherView) teacherView.classList.remove('hidden');
+            renderTeacherAll();
+        }
+
+        function showStudentDashboard() {
+            const authModal = document.getElementById('teacherAuthModal');
+            const studentView = document.getElementById('studentView');
+            const teacherView = document.getElementById('teacherView');
+            if (authModal) authModal.classList.add('hidden');
+            if (teacherView) teacherView.classList.add('hidden');
+            if (studentView) studentView.classList.remove('hidden');
+            renderStudentPeerGrid();
+            updateStudentSelectedPeerUI();
+        }
+
+        window.openTeacherAuthModal = function(event) {
+            if (event && typeof event.preventDefault === 'function') {
+                event.preventDefault();
+            }
+            if (getTeacherAuthState()) {
+                showTeacherDashboard();
+                return;
+            }
+            const authModal = document.getElementById('teacherAuthModal');
+            const input = document.getElementById('teacherPasswordInput');
+            const errEl = document.getElementById('teacherPasswordError');
+            if (authModal) {
+                authModal.classList.remove('hidden');
+            }
+            if (errEl) errEl.classList.add('hidden');
+            if (input) {
+                input.value = '';
+                input.classList.remove('border-rose-500');
+                setTimeout(() => input.focus(), 50);
+            }
+        };
+
+        window.closeTeacherAuthModal = function(event) {
+            if (event && typeof event.preventDefault === 'function') {
+                event.preventDefault();
+            }
+            const authModal = document.getElementById('teacherAuthModal');
+            if (authModal) authModal.classList.add('hidden');
+            try {
+                if (window.location.hash === '#teacher') {
+                    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                }
+            } catch (e) {}
+        };
+
+        window.verifyTeacherPassword = function(event) {
+            if (event && typeof event.preventDefault === 'function') {
+                event.preventDefault();
+            }
+            const input = document.getElementById('teacherPasswordInput');
+            const errEl = document.getElementById('teacherPasswordError');
+            const card = document.getElementById('teacherAuthCard');
+            const val = (input ? input.value : '').trim();
+
+            if (val === TEACHER_PASSCODE) {
+                setTeacherAuthState(true);
+                if (errEl) errEl.classList.add('hidden');
+                if (input) input.classList.remove('border-rose-500');
+                showTeacherDashboard();
+                showToast('🔓 驗證成功！已進入教師端互動中控台');
+            } else {
+                if (errEl) errEl.classList.remove('hidden');
+                if (input) {
+                    input.classList.add('border-rose-500');
+                    input.value = '';
+                    input.focus();
+                }
+                if (card) {
+                    card.classList.remove('shake-animate');
+                    void card.offsetWidth;
+                    card.classList.add('shake-animate');
+                }
+            }
+        };
+
+        window.lockAndReturnStudent = function(event) {
+            if (event && typeof event.preventDefault === 'function') {
+                event.preventDefault();
+            }
+            setTeacherAuthState(false);
+            showStudentDashboard();
+            try {
+                if (window.location.hash === '#teacher') {
+                    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                }
+            } catch (e) {}
+            showToast('🔒 已鎖定教師端後台並返回學生互動平台');
+        };
+
+        function checkInitialUrlForTeacher() {
+            const params = new URLSearchParams(window.location.search);
+            const wantsTeacher = window.location.hash === '#teacher' || params.get('mode') === 'teacher';
+            if (wantsTeacher) {
+                if (getTeacherAuthState()) {
+                    showTeacherDashboard();
+                } else {
+                    showStudentDashboard();
+                    window.openTeacherAuthModal();
+                }
+            } else {
+                showStudentDashboard();
+            }
+        }
+
+        window.addEventListener('hashchange', () => {
+            if (window.location.hash === '#teacher') {
+                window.openTeacherAuthModal();
+            } else if (window.location.hash === '#student') {
+                showStudentDashboard();
+            }
+        });
+
+        // ---------- Firebase Firestore 初始化與即時監聽 ----------
+        function setSyncStatus(connected, label) {
+            const sDot = document.getElementById('studentSyncDot');
+            const sTxt = document.getElementById('studentSyncText');
+            const tBadge = document.getElementById('teacherSyncBadge');
+            if (connected) {
+                if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                if (sTxt) sTxt.textContent = '🟢 資料庫即時同步中';
+                if (tBadge) tBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>🟢 Firebase 共用資料庫同步中</span>`;
+            } else {
+                if (sDot) sDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                if (sTxt) sTxt.textContent = label || '本機即時同步模式';
+                if (tBadge) tBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>${label || '本機即時同步模式'}</span>`;
+            }
+        }
+
+        function studentsColRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'students');
+        }
+        function studentDocRef(name) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'students', name);
+        }
+        function manualVotesDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'manual_votes', 'default');
+        }
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    setSyncStatus(false, '本機即時同步模式');
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                if (!currentUser) {
+                    setSyncStatus(false, '登入未完成');
+                    return;
+                }
+                isFirebaseReady = true;
+                setSyncStatus(true);
+
+                onSnapshot(studentsColRef(), async (snapshot) => {
+                    if (snapshot.empty) {
+                        const batch = writeBatch(db);
+                        STUDENTS_35.forEach(name => {
+                            batch.set(studentDocRef(name), createEmptyStudent(name));
+                        });
+                        await batch.commit();
+                        return;
+                    }
+                    snapshot.forEach(docSnap => {
+                        const data = docSnap.data();
+                        if (data && data.name) {
+                            studentsMap[data.name] = {
+                                ...createEmptyStudent(data.name),
+                                ...data,
+                                stickers: { insight: 0, aesthetic: 0, factcheck: 0, teamwork: 0, ...(data.stickers || {}) },
+                                quizAnswers: { q1: '', q2: '', q3: '', q4: '', q5: '', ...(data.quizAnswers || {}) }
+                            };
+                        }
+                    });
+                    onDataUpdated();
+                }, (err) => {
+                    console.error('Firestore students onSnapshot error:', err);
+                    setSyncStatus(false, '本機即時同步模式');
+                });
+
+                onSnapshot(manualVotesDocRef(), (docSnap) => {
+                    if (docSnap.exists()) {
+                        const d = docSnap.data();
+                        ['q1', 'q2', 'q3', 'q4', 'q5'].forEach(q => {
+                            if (d[q]) manualVotes[q] = { A: d[q].A || 0, B: d[q].B || 0 };
+                        });
+                        onDataUpdated();
+                    }
+                }, (err) => {
+                    console.error('Firestore manual_votes onSnapshot error:', err);
+                });
+
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                setSyncStatus(false, '本機即時同步模式');
+            }
+        }
+
+        function onDataUpdated() {
+            renderStudentPeerGrid();
+            updateStudentSelectedPeerUI();
+            const teacherView = document.getElementById('teacherView');
+            if (teacherView && !teacherView.classList.contains('hidden')) {
+                renderTeacherAll();
+            }
+        }
+
+        // ---------- 資料寫入輔助函式 ----------
+        async function writeStudentFields(name, fields) {
+            if (!studentsMap[name]) studentsMap[name] = createEmptyStudent(name);
+            studentsMap[name] = { ...studentsMap[name], ...fields, updatedAt: Date.now() };
+            onDataUpdated();
+            if (isFirebaseReady && currentUser) {
+                try {
+                    await setDoc(studentDocRef(name), { ...fields, name, updatedAt: Date.now() }, { merge: true });
+                } catch (e) { console.error(e); }
+            }
+        }
+
+        async function incrementStudentSticker(name, type, delta = 1) {
+            if (!studentsMap[name]) studentsMap[name] = createEmptyStudent(name);
+            studentsMap[name].stickers[type] = (studentsMap[name].stickers[type] || 0) + delta;
+            studentsMap[name].updatedAt = Date.now();
+            onDataUpdated();
+            if (isFirebaseReady && currentUser) {
+                try {
+                    await updateDoc(studentDocRef(name), {
+                        [`stickers.${type}`]: increment(delta),
+                        updatedAt: Date.now()
+                    });
+                } catch (e) {
+                    await setDoc(studentDocRef(name), studentsMap[name], { merge: true });
+                }
+            }
+        }
+
+        async function incrementStudentField(name, field, delta = 1) {
+            if (!studentsMap[name]) studentsMap[name] = createEmptyStudent(name);
+            studentsMap[name][field] = (studentsMap[name][field] || 0) + delta;
+            studentsMap[name].updatedAt = Date.now();
+            onDataUpdated();
+            if (isFirebaseReady && currentUser) {
+                try {
+                    await updateDoc(studentDocRef(name), {
+                        [field]: increment(delta),
+                        updatedAt: Date.now()
+                    });
+                } catch (e) {
+                    await setDoc(studentDocRef(name), studentsMap[name], { merge: true });
+                }
+            }
+        }
+
+        async function saveManualVotes() {
+            onDataUpdated();
+            if (isFirebaseReady && currentUser) {
+                try {
+                    await setDoc(manualVotesDocRef(), manualVotes, { merge: true });
+                } catch (e) { console.error(e); }
+            }
+        }
+
+        // ---------- 學生端：身分選單與 PART 5 出口票 & 互評 ----------
+        function populateStudentDropdowns() {
+            const opts = `<option value="">請選擇你的姓名</option>` + STUDENTS_35.map(n => `<option value="${n}">${n}</option>`).join('');
+            const topSel = document.getElementById('studentIdentitySelect');
+            const quizSel = document.getElementById('quizStudentSelect');
+            if (topSel) topSel.innerHTML = opts;
+            if (quizSel) quizSel.innerHTML = opts;
+        }
+
+        window.onStudentIdentityChange = function(val) {
+            boundStudentName = val;
+            const topSel = document.getElementById('studentIdentitySelect');
+            const quizSel = document.getElementById('quizStudentSelect');
+            if (topSel) topSel.value = val;
+            if (quizSel) quizSel.value = val;
+            if (val) showToast(`👤 已切換身分為：${val}`);
+        };
+
+        window.submitStudentQuiz = async function() {
+            const name = boundStudentName || document.getElementById('quizStudentSelect')?.value;
+            if (!name) {
+                showToast('⚠️ 請先在上方選擇你的姓名，再送出作答喔！');
+                document.getElementById('quizStudentSelect')?.focus();
+                return;
+            }
+            const answers = {};
+            let score = 0, answered = 0;
+
+            ['q1', 'q2', 'q3', 'q4', 'q5'].forEach(q => {
+                const sel = document.querySelector(`input[name="${q}"]:checked`);
+                const fb = document.getElementById(`${q}-feedback`);
+                if (fb) fb.classList.remove('hidden');
+                if (!sel) {
+                    answers[q] = '';
+                    if (fb) {
+                        fb.className = 'mt-3 p-3.5 rounded-xl text-xs sm:text-sm bg-amber-50 border border-amber-200 text-amber-900';
+                        fb.textContent = '⚠️ 尚未作答，請選擇一個選項！';
+                    }
+                    return;
+                }
+                answered++;
+                answers[q] = sel.value;
+                if (sel.value === QUIZ_META[q].correct) {
+                    score++;
+                    if (fb) {
+                        fb.className = 'mt-3 p-3.5 rounded-xl text-xs sm:text-sm bg-teal-50 border border-teal-200 text-teal-900';
+                        fb.innerHTML = `✅ <strong>答對了！</strong>${QUIZ_META[q].explain}`;
+                    }
+                } else {
+                    if (fb) {
+                        fb.className = 'mt-3 p-3.5 rounded-xl text-xs sm:text-sm bg-rose-50 border border-rose-200 text-rose-900';
+                        fb.innerHTML = `❌ <strong>再想想看（正解：${QUIZ_META[q].correct}）</strong>：${QUIZ_META[q].explain}`;
+                    }
+                }
+            });
+
+            if (answered < 5) {
+                showToast('請完成全部 5 題再送出同步給老師！');
+                return;
+            }
+
+            await writeStudentFields(name, {
+                quizSubmitted: true,
+                quizAnswers: answers,
+                quizScore: score
+            });
+
+            const banner = document.getElementById('quizScoreBanner');
+            if (banner) {
+                banner.classList.remove('hidden');
+                banner.className = score === 5
+                    ? 'px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base bg-teal-100 text-teal-900'
+                    : 'px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base bg-indigo-100 text-indigo-900';
+                banner.textContent = `${name}：得分 ${score} / 5 題（已即時同步給老師 ✓）`;
+            }
+            showToast('✅ 出口票已批改並即時同步至教師端大螢幕！');
+        };
+
+        window.resetStudentQuiz = function() {
+            document.querySelectorAll('#quizContainer input[type="radio"]').forEach(r => r.checked = false);
+            ['q1', 'q2', 'q3', 'q4', 'q5'].forEach(q => document.getElementById(`${q}-feedback`)?.classList.add('hidden'));
+            document.getElementById('quizScoreBanner')?.classList.add('hidden');
+        };
+
+        function getStudentTotalPeerScore(st) {
+            if (!st) return 0;
+            const s = st.stickers || { insight: 0, aesthetic: 0, factcheck: 0, teamwork: 0 };
+            return (st.bonusPoints || 0) + (s.insight || 0) + (s.aesthetic || 0) + (s.factcheck || 0) + (s.teamwork || 0);
+        }
+
+        window.renderStudentPeerGrid = function() {
+            const q = (document.getElementById('studentPeerSearch')?.value || '').trim();
+            const grid = document.getElementById('studentPeerGrid');
+            if (!grid) return;
+            grid.innerHTML = STUDENTS_35.filter(n => !q || n.includes(q)).map(n => {
+                const tot = getStudentTotalPeerScore(studentsMap[n]);
+                const isSel = n === studentSelectedPeer;
+                return `<button type="button" onclick="selectStudentPeer('${n}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 cursor-pointer ${
+                    isSel ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                          : (tot > 0 ? 'bg-amber-50 text-amber-900 border-amber-300 hover:border-indigo-400' : 'bg-white text-stone-700 border-stone-200 hover:border-indigo-400')
+                }"><span>${n}</span>${tot > 0 ? `<span class="text-[10px] ${isSel ? 'text-amber-300' : 'text-amber-600'} font-black">+${tot}</span>` : ''}</button>`;
+            }).join('');
+        };
+
+        window.selectStudentPeer = function(name) {
+            studentSelectedPeer = name;
+            window.renderStudentPeerGrid();
+            updateStudentSelectedPeerUI();
+        };
+
+        function updateStudentSelectedPeerUI() {
+            const nameEl = document.getElementById('studentSelectedPeerName');
+            const badgesEl = document.getElementById('studentSelectedPeerBadges');
+            if (!nameEl || !badgesEl) return;
+            if (!studentSelectedPeer) {
+                nameEl.textContent = '請先點擊上方任一位同學';
+                badgesEl.innerHTML = '';
+                return;
+            }
+            const st = studentsMap[studentSelectedPeer];
+            const s = st.stickers;
+            nameEl.textContent = studentSelectedPeer;
+            badgesEl.innerHTML = `
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">💡 ${s.insight}</span>
+                <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900">🎨 ${s.aesthetic}</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900">🔍 ${s.factcheck}</span>
+                <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-900">👏 ${s.teamwork}</span>
+            `;
+        }
+
+        window.sendPeerSticker = async function(type) {
+            if (!studentSelectedPeer) {
+                showToast('請先點選一位同學姓名，再送出亮點貼紙喔！');
+                return;
+            }
+            await incrementStudentSticker(studentSelectedPeer, type, 1);
+            const labels = { insight: '💡 觀點超犀利', aesthetic: '🎨 配色最有美感', factcheck: '🔍 AI 查證最精準', teamwork: '👏 勇於發表鼓勵' };
+            showToast(`已送給 ${studentSelectedPeer} 一張【${labels[type]}】並同步到大螢幕！`);
+        };
+
+        // =========================================================================
+        // ---------- 教師端中控台邏輯 ----------
+        // =========================================================================
+        let teacherAbChart = null, teacherAccChart = null, teacherPeerTopChart = null;
+
+        window.switchTeacherTab = function(tab) {
+            ['draw', 'stats', 'peer'].forEach(t => {
+                const panel = document.getElementById(`tTab-${t}`);
+                const btn = document.getElementById(`tTabBtn-${t}`);
+                if (panel) panel.classList.toggle('hidden', t !== tab);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-amber-500 text-stone-950 shadow-sm whitespace-nowrap transition cursor-pointer'
+                        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-stone-800 text-stone-300 hover:bg-stone-700 border border-stone-700 whitespace-nowrap transition cursor-pointer';
+                }
+            });
+            renderTeacherAll();
+        };
+
+        function renderTeacherAll() {
+            window.updateTeacherDrawPool();
+            renderTeacherRosterChips();
+            const statsTab = document.getElementById('tTab-stats');
+            const peerTab = document.getElementById('tTab-peer');
+            if (statsTab && !statsTab.classList.contains('hidden')) renderTeacherStats();
+            if (peerTab && !peerTab.classList.contains('hidden')) {
+                renderTopThreeHonors();
+                renderTeacherPeerChart();
+                window.renderTeacherPeerCards();
+                renderFull35SummaryTable();
+            }
+        }
+
+        // --- 模組一：一鍵抽人 ---
+        function getTeacherEligibleList() {
+            const excludeHosts = document.getElementById('chkExcludeHosts')?.checked;
+            return STUDENTS_35.map(n => studentsMap[n]).filter(st => {
+                if (!st.present) return false;
+                if (excludeHosts && HOST_NAMES.includes(st.name)) return false;
+                return true;
+            });
+        }
+
+        window.updateTeacherDrawPool = function() {
+            const list = getTeacherEligibleList();
+            const unpicked = list.filter(s => (s.drawnCount || 0) === 0).length;
+            const badge = document.getElementById('drawPoolBadge');
+            if (badge) badge.textContent = `候選池：${list.length} 人（未抽：${unpicked} 人）`;
+        };
+
+        window.runTeacherDraw = function() {
+            if (isDrawingAnim) return;
+            const eligible = getTeacherEligibleList();
+            if (eligible.length === 0) { showToast('目前沒有可抽取的在場同學！'); return; }
+
+            const noRepeat = document.getElementById('chkNoRepeat')?.checked;
+            let pool = noRepeat ? eligible.filter(s => (s.drawnCount || 0) === 0) : eligible;
+            if (pool.length === 0) {
+                showToast('所有在場同學都已抽過一輪！將從全部在場名單中抽取。');
+                pool = eligible;
+            }
+
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            isDrawingAnim = true;
+            const nameEl = document.getElementById('drawnNameDisplay');
+            let ticks = 0;
+            const timer = setInterval(async () => {
+                if (nameEl) nameEl.textContent = eligible[Math.floor(Math.random() * eligible.length)].name;
+                ticks++;
+                if (ticks >= 10) {
+                    clearInterval(timer);
+                    isDrawingAnim = false;
+                    currentDrawnStudent = chosen.name;
+                    if (nameEl) {
+                        nameEl.textContent = chosen.name;
+                        nameEl.classList.remove('pop-animate');
+                        void nameEl.offsetWidth;
+                        nameEl.classList.add('pop-animate');
+                    }
+
+                    await incrementStudentField(chosen.name, 'drawnCount', 1);
+                    const st = studentsMap[chosen.name];
+                    const metaEl = document.getElementById('drawnMetaDisplay');
+                    if (metaEl) metaEl.textContent = `累計被抽中：${st.drawnCount} 次｜目前互動與互評總分：${getStudentTotalPeerScore(st)} 分`;
+                    document.getElementById('drawnActionRow')?.classList.remove('hidden');
+                }
+            }, 50);
+        };
+
+        window.rewardDrawnBonus = async function() {
+            if (!currentDrawnStudent) return;
+            await incrementStudentField(currentDrawnStudent, 'bonusPoints', 1);
+            const st = studentsMap[currentDrawnStudent];
+            const metaEl = document.getElementById('drawnMetaDisplay');
+            if (metaEl) metaEl.textContent = `累計被抽中：${st.drawnCount} 次｜目前互動與互評總分：${getStudentTotalPeerScore(st)} 分`;
+            showToast(`👏 已為 ${currentDrawnStudent} 回答加分 (+1)！`);
+        };
+
+        window.rewardDrawnSticker = async function() {
+            if (!currentDrawnStudent) return;
+            await incrementStudentSticker(currentDrawnStudent, 'teamwork', 1);
+            const st = studentsMap[currentDrawnStudent];
+            const metaEl = document.getElementById('drawnMetaDisplay');
+            if (metaEl) metaEl.textContent = `累計被抽中：${st.drawnCount} 次｜目前互動與互評總分：${getStudentTotalPeerScore(st)} 分`;
+            showToast(`🌟 已為 ${currentDrawnStudent} 互評按讚 (+1)！`);
+        };
+
+        window.nextRandomQuestion = function() {
+            quickQIndex = (quickQIndex + 1) % QUICK_QUESTIONS.length;
+            const qEl = document.getElementById('quickQuestionText');
+            if (qEl) qEl.textContent = QUICK_QUESTIONS[quickQIndex];
+        };
+
+        function renderTeacherRosterChips() {
+            const box = document.getElementById('teacherRosterChips');
+            if (!box) return;
+            box.innerHTML = STUDENTS_35.map(n => {
+                const st = studentsMap[n];
+                return `<button type="button" onclick="togglePresent('${n}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer ${
+                    !st.present ? 'bg-stone-950 text-stone-600 border-stone-800 line-through'
+                                : (st.drawnCount > 0 ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60' : 'bg-stone-800 text-stone-200 border-stone-700 hover:border-amber-400')
+                }"><span class="w-1.5 h-1.5 rounded-full ${!st.present ? 'bg-stone-700' : (st.drawnCount > 0 ? 'bg-emerald-400' : 'bg-stone-500')}"></span><span>${n}</span></button>`;
+            }).join('');
+        }
+
+        window.togglePresent = async function(name) {
+            const next = !studentsMap[name].present;
+            await writeStudentFields(name, { present: next });
+        };
+
+        window.resetAllDrawnCounts = async function() {
+            STUDENTS_35.forEach(n => { studentsMap[n].drawnCount = 0; });
+            onDataUpdated();
+            if (isFirebaseReady && currentUser) {
+                const batch = writeBatch(db);
+                STUDENTS_35.forEach(n => batch.set(studentDocRef(n), { drawnCount: 0 }, { merge: true }));
+                await batch.commit();
+            }
+            showToast('↺ 已重置全班點名次數！');
+        };
+
+        // --- 模組二：即時答案統計 ---
+        function renderTeacherStats() {
+            const qKeys = ['q1', 'q2', 'q3', 'q4', 'q5'];
+            const submittedStudents = STUDENTS_35.map(n => studentsMap[n]).filter(s => s.quizSubmitted);
+            const subCount = submittedStudents.length;
+
+            const counts = {};
+            qKeys.forEach(q => {
+                counts[q] = { A: manualVotes[q]?.A || 0, B: manualVotes[q]?.B || 0 };
+            });
+            submittedStudents.forEach(st => {
+                qKeys.forEach(q => {
+                    const ans = st.quizAnswers?.[q];
+                    if (ans === 'A' || ans === 'B') counts[q][ans] += 1;
+                });
+            });
+
+            const avgScore = subCount > 0
+                ? (submittedStudents.reduce((acc, s) => acc + (s.quizScore || 0), 0) / subCount).toFixed(1)
+                : '0.0';
+
+            const accList = qKeys.map(q => {
+                const tot = counts[q].A + counts[q].B;
+                const cOpt = QUIZ_META[q].correct;
+                return tot > 0 ? Math.round((counts[q][cOpt] / tot) * 100) : 0;
+            });
+
+            const hasAnyVote = qKeys.some(q => (counts[q].A + counts[q].B) > 0);
+            let hardestText = '--';
+            if (hasAnyVote) {
+                const minAcc = Math.min(...accList);
+                const idx = accList.indexOf(minAcc);
+                hardestText = `Q${idx + 1}（答對率 ${minAcc}%）`;
+            }
+
+            document.getElementById('statSubmittedCount').textContent = `${subCount} / 35 人`;
+            document.getElementById('statAvgScore').textContent = `${avgScore} / 5 題`;
+            document.getElementById('statHardestQ').textContent = hardestText;
+
+            const labels = qKeys.map((q, i) => `Q${i + 1} (正解:${QUIZ_META[q].correct})`);
+            const dataA = qKeys.map(q => counts[q].A);
+            const dataB = qKeys.map(q => counts[q].B);
+            const bgA = qKeys.map(q => QUIZ_META[q].correct === 'A' ? '#10B981' : '#EF4444');
+            const bgB = qKeys.map(q => QUIZ_META[q].correct === 'B' ? '#10B981' : '#EF4444');
+
+            if (teacherAbChart) teacherAbChart.destroy();
+            teacherAbChart = new Chart(document.getElementById('teacherAbChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: '選 A 人數', data: dataA, backgroundColor: bgA, borderRadius: 6 },
+                        { label: '選 B 人數', data: dataB, backgroundColor: bgB, borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#D6D3D1' } } },
+                    scales: {
+                        x: { ticks: { color: '#D6D3D1' }, grid: { color: '#292524' } },
+                        y: { beginAtZero: true, ticks: { color: '#D6D3D1', stepSize: 1 }, grid: { color: '#292524' } }
+                    }
+                }
+            });
+
+            if (teacherAccChart) teacherAccChart.destroy();
+            teacherAccChart = new Chart(document.getElementById('teacherAccChart'), {
+                type: 'bar',
+                data: {
+                    labels: qKeys.map(q => QUIZ_META[q].label),
+                    datasets: [{
+                        label: '答對率 (%)',
+                        data: accList,
+                        backgroundColor: accList.map(v => v >= 80 ? '#10B981' : (v >= 60 ? '#F59E0B' : '#EF4444')),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, max: 100, ticks: { color: '#D6D3D1' }, grid: { color: '#292524' } },
+                        y: { ticks: { color: '#D6D3D1' }, grid: { color: '#292524' } }
+                    }
+                }
+            });
+
+            document.getElementById('manualVotesGrid').innerHTML = qKeys.map((q, i) => {
+                const cOpt = QUIZ_META[q].correct;
+                const mv = manualVotes[q];
+                return `
+                    <div class="bg-stone-950 rounded-2xl p-3.5 border border-stone-800 space-y-2">
+                        <div class="text-xs font-black text-amber-400">Q${i + 1}（正解：${cOpt}）</div>
+                        <div class="flex items-center justify-between text-xs bg-stone-900 px-2.5 py-1.5 rounded-lg">
+                            <span>手動 A：<strong>${mv.A}</strong></span>
+                            <div class="flex gap-1">
+                                <button type="button" onclick="adjManualVote('${q}','A',-1)" class="w-6 h-6 rounded bg-stone-800 hover:bg-stone-700 font-bold cursor-pointer">-</button>
+                                <button type="button" onclick="adjManualVote('${q}','A',1)" class="w-6 h-6 rounded bg-indigo-600 hover:bg-indigo-500 font-bold cursor-pointer">+</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs bg-stone-900 px-2.5 py-1.5 rounded-lg">
+                            <span>手動 B：<strong>${mv.B}</strong></span>
+                            <div class="flex gap-1">
+                                <button type="button" onclick="adjManualVote('${q}','B',-1)" class="w-6 h-6 rounded bg-stone-800 hover:bg-stone-700 font-bold cursor-pointer">-</button>
+                                <button type="button" onclick="adjManualVote('${q}','B',1)" class="w-6 h-6 rounded bg-amber-500 text-stone-950 font-bold cursor-pointer">+</button>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            document.getElementById('studentSubmissionTableBody').innerHTML = STUDENTS_35.map(n => {
+                const st = studentsMap[n];
+                const cell = (q) => {
+                    const ans = st.quizAnswers?.[q] || '-';
+                    if (ans === '-') return `<td class="py-2 px-2 text-center text-stone-600">-</td>`;
+                    const ok = ans === QUIZ_META[q].correct;
+                    return `<td class="py-2 px-2 text-center font-black ${ok ? 'text-emerald-400' : 'text-rose-400'}">${ans}</td>`;
+                };
+                return `
+                    <tr>
+                        <td class="py-2 px-3 font-bold text-stone-200">${n}</td>
+                        <td class="py-2 px-3">${st.quizSubmitted ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">已交卷</span>' : '<span class="text-stone-500">未交卷</span>'}</td>
+                        <td class="py-2 px-3 font-black text-amber-400">${st.quizSubmitted ? `${st.quizScore} / 5` : '-'}</td>
+                        ${cell('q1')}${cell('q2')}${cell('q3')}${cell('q4')}${cell('q5')}
+                    </tr>`;
+            }).join('');
+        }
+
+        window.adjManualVote = async function(q, opt, delta) {
+            const next = (manualVotes[q][opt] || 0) + delta;
+            if (next < 0) return;
+            manualVotes[q][opt] = next;
+            await saveManualVotes();
+        };
+
+        window.simulate35Quiz = async function() {
+            const rates = { q1: 0.86, q2: 0.91, q3: 0.80, q4: 0.65, q5: 0.88 };
+            const batch = (isFirebaseReady && currentUser) ? writeBatch(db) : null;
+            STUDENTS_35.forEach(n => {
+                const ans = {};
+                let score = 0;
+                ['q1', 'q2', 'q3', 'q4', 'q5'].forEach(q => {
+                    const c = QUIZ_META[q].correct;
+                    const w = c === 'A' ? 'B' : 'A';
+                    const pick = Math.random() < rates[q] ? c : w;
+                    ans[q] = pick;
+                    if (pick === c) score++;
+                });
+                const payload = { quizSubmitted: true, quizAnswers: ans, quizScore: score, updatedAt: Date.now() };
+                studentsMap[n] = { ...studentsMap[n], ...payload };
+                if (batch) batch.set(studentDocRef(n), payload, { merge: true });
+            });
+            onDataUpdated();
+            if (batch) await batch.commit();
+            showToast('⚡ 已模擬全班 35 人出口票作答並同步！');
+        };
+
+        window.clearAllQuizStats = async function() {
+            const emptyAns = { q1: '', q2: '', q3: '', q4: '', q5: '' };
+            const batch = (isFirebaseReady && currentUser) ? writeBatch(db) : null;
+            STUDENTS_35.forEach(n => {
+                const payload = { quizSubmitted: false, quizAnswers: emptyAns, quizScore: 0, updatedAt: Date.now() };
+                studentsMap[n] = { ...studentsMap[n], ...payload };
+                if (batch) batch.set(studentDocRef(n), payload, { merge: true });
+            });
+            manualVotes = { q1: { A: 0, B: 0 }, q2: { A: 0, B: 0 }, q3: { A: 0, B: 0 }, q4: { A: 0, B: 0 }, q5: { A: 0, B: 0 } };
+            if (batch) {
+                batch.set(manualVotesDocRef(), manualVotes);
+                await batch.commit();
+            }
+            onDataUpdated();
+            showToast('🗑️ 已重置所有作答統計與手動計票！');
+        };
+
+        window.exportQuizStatsCsv = function() {
+            let csv = '\uFEFF姓名,是否交卷,得分,Q1(正解B),Q2(正解A),Q3(正解A),Q4(正解A),Q5(正解B)\n';
+            STUDENTS_35.forEach(n => {
+                const st = studentsMap[n];
+                const a = st.quizAnswers || {};
+                csv += `${n},${st.quizSubmitted ? '已交卷' : '未交卷'},${st.quizScore},${a.q1 || ''},${a.q2 || ''},${a.q3 || ''},${a.q4 || ''},${a.q5 || ''}\n`;
+            });
+            downloadCsv(csv, '數據的色彩美學_出口票作答統計.csv');
+        };
+
+        // --- 模組三：全班個人互評排行榜 ---
+        function renderTopThreeHonors() {
+            const box = document.getElementById('topThreeHonorCards');
+            if (!box) return;
+            const sorted = STUDENTS_35
+                .map(n => ({ name: n, st: studentsMap[n], total: getStudentTotalPeerScore(studentsMap[n]) }))
+                .sort((a, b) => b.total - a.total)
+                .slice(0, 3);
+
+            const medals = [
+                { icon: '🥇', title: '第 1 名・最佳人氣王', border: 'border-amber-400/70 bg-gradient-to-br from-amber-500/20 to-stone-900', badge: 'text-amber-300' },
+                { icon: '🥈', title: '第 2 名・卓越表現獎', border: 'border-stone-400/50 bg-gradient-to-br from-stone-400/15 to-stone-900', badge: 'text-stone-300' },
+                { icon: '🥉', title: '第 3 名・亮點之星', border: 'border-orange-500/50 bg-gradient-to-br from-orange-500/15 to-stone-900', badge: 'text-orange-300' }
+            ];
+
+            box.innerHTML = sorted.map((item, idx) => {
+                const m = medals[idx];
+                const s = item.st.stickers;
+                return `
+                    <div class="rounded-2xl p-5 border ${m.border} flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-extrabold ${m.badge}">${m.title}</div>
+                            <div class="text-2xl font-black text-white mt-1">${item.name}</div>
+                            <div class="text-[11px] text-stone-400 mt-1">💡${s.insight} ・ 🎨${s.aesthetic} ・ 🔍${s.factcheck} ・ 👏${s.teamwork} ・ 加分+${item.st.bonusPoints}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-3xl">${m.icon}</div>
+                            <div class="text-sm font-black text-amber-400 mt-1">${item.total} 分</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTeacherPeerChart() {
+            const ranked = STUDENTS_35
+                .map(n => ({ name: n, total: getStudentTotalPeerScore(studentsMap[n]) }))
+                .filter(i => i.total > 0)
+                .sort((a, b) => b.total - a.total)
+                .slice(0, 10);
+
+            const labels = ranked.length > 0 ? ranked.map(i => i.name) : ['尚無互評紀錄'];
+            const data = ranked.length > 0 ? ranked.map(i => i.total) : [0];
+
+            if (teacherPeerTopChart) teacherPeerTopChart.destroy();
+            teacherPeerTopChart = new Chart(document.getElementById('teacherPeerTopChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: '人氣與互動總分',
+                        data,
+                        backgroundColor: data.map((_, idx) => idx === 0 && ranked.length > 0 ? '#F59E0B' : '#6366F1'),
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { color: '#D6D3D1', stepSize: 1 }, grid: { color: '#292524' } },
+                        y: { ticks: { color: '#FAF8F5', font: { weight: 'bold', size: 13 } }, grid: { color: '#292524' } }
+                    }
+                }
+            });
+        }
+
+        window.renderTeacherPeerCards = function() {
+            const q = (document.getElementById('teacherPeerSearch')?.value || '').trim();
+            const grid = document.getElementById('teacherPeerCardsGrid');
+            if (!grid) return;
+
+            const sorted = STUDENTS_35
+                .filter(n => !q || n.includes(q))
+                .map(n => ({ name: n, st: studentsMap[n], total: getStudentTotalPeerScore(studentsMap[n]) }))
+                .sort((a, b) => b.total - a.total);
+
+            grid.innerHTML = sorted.map(({ name, st, total }) => {
+                const s = st.stickers;
+                return `
+                    <div class="bg-stone-900 rounded-2xl p-4 border border-stone-800 flex flex-col justify-between space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-white text-base">${name}</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-black text-xs">總分 ${total}</span>
+                        </div>
+                        <div class="text-[11px] text-stone-400">回答加分：<strong class="text-teal-400">+${st.bonusPoints || 0}</strong></div>
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+                            <button type="button" onclick="teacherAddSticker('${name}','insight')" class="px-2 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 flex justify-between transition cursor-pointer"><span>💡 觀點</span><span>${s.insight}</span></button>
+                            <button type="button" onclick="teacherAddSticker('${name}','aesthetic')" class="px-2 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-indigo-300 flex justify-between transition cursor-pointer"><span>🎨 配色</span><span>${s.aesthetic}</span></button>
+                            <button type="button" onclick="teacherAddSticker('${name}','factcheck')" class="px-2 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-rose-300 flex justify-between transition cursor-pointer"><span>🔍 查證</span><span>${s.factcheck}</span></button>
+                            <button type="button" onclick="teacherAddSticker('${name}','teamwork')" class="px-2 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-teal-300 flex justify-between transition cursor-pointer"><span>👏 鼓勵</span><span>${s.teamwork}</span></button>
+                        </div>
+                    </div>`;
+            }).join('');
+        };
+
+        function renderFull35SummaryTable() {
+            const tbody = document.getElementById('full35SummaryTableBody');
+            if (!tbody) return;
+            const sorted = STUDENTS_35
+                .map(n => ({ name: n, st: studentsMap[n], total: getStudentTotalPeerScore(studentsMap[n]) }))
+                .sort((a, b) => b.total - a.total);
+
+            tbody.innerHTML = sorted.map(({ name, st, total }, idx) => {
+                const s = st.stickers;
+                return `
+                    <tr>
+                        <td class="py-2 px-3 font-mono text-stone-400">#${idx + 1}</td>
+                        <td class="py-2 px-3 font-bold text-white">${name}</td>
+                        <td class="py-2 px-3 text-center text-stone-300">${st.quizSubmitted ? `${st.quizScore} / 5` : '-'}</td>
+                        <td class="py-2 px-3 text-center text-stone-300">${st.drawnCount} 次</td>
+                        <td class="py-2 px-3 text-center text-teal-400 font-bold">+${st.bonusPoints}</td>
+                        <td class="py-2 px-2 text-center text-amber-300">${s.insight}</td>
+                        <td class="py-2 px-2 text-center text-indigo-300">${s.aesthetic}</td>
+                        <td class="py-2 px-2 text-center text-rose-300">${s.factcheck}</td>
+                        <td class="py-2 px-2 text-center text-teal-300">${s.teamwork}</td>
+                        <td class="py-2 px-3 text-right font-black text-amber-400">${total}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        window.teacherAddSticker = async function(name, type) {
+            await incrementStudentSticker(name, type, 1);
+            showToast(`已為 ${name} 加上亮點貼紙 (+1)！`);
+        };
+
+        window.resetAllPeerScores = async function() {
+            const batch = (isFirebaseReady && currentUser) ? writeBatch(db) : null;
+            STUDENTS_35.forEach(n => {
+                const payload = { bonusPoints: 0, stickers: { insight: 0, aesthetic: 0, factcheck: 0, teamwork: 0 }, updatedAt: Date.now() };
+                studentsMap[n] = { ...studentsMap[n], ...payload };
+                if (batch) batch.set(studentDocRef(n), payload, { merge: true });
+            });
+            onDataUpdated();
+            if (batch) await batch.commit();
+            showToast('🗑️ 已歸零全班所有互評與互動積分！');
+        };
+
+        window.exportPeerCsv = function() {
+            let csv = '\uFEFF姓名,出口票得分,被點名次數,回答加分,觀點超犀利,配色最有美感,AI查證最精準,勇於發表鼓勵,互評與互動總分\n';
+            STUDENTS_35.forEach(n => {
+                const st = studentsMap[n];
+                const s = st.stickers;
+                csv += `${n},${st.quizSubmitted ? st.quizScore : '未交卷'},${st.drawnCount},${st.bonusPoints},${s.insight},${s.aesthetic},${s.factcheck},${s.teamwork},${getStudentTotalPeerScore(st)}\n`;
+            });
+            downloadCsv(csv, '數據的色彩美學_全班數據總表.csv');
+        };
+
+        function downloadCsv(csvContent, filename) {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            showToast(`⬇️ 已下載：${filename}`);
+        }
+
+        // ---------- QR Code 與複製教師端網址 ----------
+        window.openQrModal = function() {
+            document.getElementById('qrModal')?.classList.remove('hidden');
+            window.regenerateQr();
+        };
+        window.closeQrModal = function() {
+            document.getElementById('qrModal')?.classList.add('hidden');
+        };
+        window.regenerateQr = function() {
+            const url = document.getElementById('qrUrlInput')?.value.trim() || FIXED_STUDENT_URL;
+            const el = document.getElementById('qrcodeDisplay');
+            if (!el) return;
+            el.innerHTML = '';
+            new QRCode(el, { text: url, width: 240, height: 240, colorDark: '#1C1917', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+        };
+        window.copyTeacherUrl = function() {
+            const base = window.location.href.split('#')[0].split('?')[0];
+            const teacherUrl = `${base}#teacher`;
+            const ta = document.createElement('textarea');
+            ta.value = teacherUrl;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('📋 已複製教師端網址（#teacher）！');
+        };
+
+        // =========================================================================
+        // ---------- PART 1 ~ PART 4 互動教學圖表邏輯 ----------
+        // =========================================================================
+        let part1ChartA, part1ChartB, part2DrinkChart, part3BookChart, part4LifeChart, csvChartInstance;
+        let currentBookVersion = 'B', currentLifeChartType = 'doughnut', currentArtLayout = 'grid';
+        let csvLabels = [], csvValues = [];
+
+        const defaultLifeItems = [
+            { name: '睡眠', hours: 9, color: '#4F46E5' },
+            { name: '上課', hours: 7, color: '#0D9488' },
+            { name: '休閒', hours: 3, color: '#F59E0B' },
+            { name: '寫功課', hours: 2, color: '#EF4444' },
+            { name: '其他', hours: 3, color: '#64748B' }
+        ];
+        let lifeItems = JSON.parse(JSON.stringify(defaultLifeItems));
+
+        function initPart1() {
+            const opt = (minY) => ({ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: minY, max: 100 } } });
+            part1ChartA = new Chart(document.getElementById('part1ChartA'), {
+                type: 'bar', data: { labels: ['9 月', '10 月', '11 月', '12 月'], datasets: [{ data: [85, 88, 92, 95], backgroundColor: '#0D9488', borderRadius: 8 }] }, options: opt(0)
+            });
+            part1ChartB = new Chart(document.getElementById('part1ChartB'), {
+                type: 'bar', data: { labels: ['9 月', '10 月', '11 月', '12 月'], datasets: [{ data: [85, 88, 92, 95], backgroundColor: '#EF4444', borderRadius: 8 }] }, options: opt(75)
+            });
+            document.getElementById('yAxisSlider').addEventListener('input', e => window.setYAxis(parseInt(e.target.value, 10)));
+            window.setYAxis(75);
+        }
+
+        window.setYAxis = function(val) {
+            document.getElementById('yAxisSlider').value = val;
+            document.getElementById('yAxisValueBadge').textContent = val;
+            document.getElementById('chartBStartLabel').textContent = val;
+            part1ChartB.options.scales.y.min = val;
+            part1ChartB.data.datasets[0].backgroundColor = val >= 60 ? '#EF4444' : (val === 0 ? '#0D9488' : '#F59E0B');
+            part1ChartB.update();
+            const fb = document.getElementById('yAxisFeedback');
+            if (val === 0) {
+                fb.className = 'mt-4 p-3.5 rounded-xl text-sm font-medium border bg-teal-50 border-teal-200 text-teal-900';
+                fb.innerHTML = '✅ <strong>誠實起點（0）：</strong>兩張圖長得一模一樣！9 月（85）到 12 月（95）其實是溫和穩定的成長。';
+            } else if (val < 60) {
+                fb.className = 'mt-4 p-3.5 rounded-xl text-sm font-medium border bg-amber-50 border-amber-200 text-amber-900';
+                fb.innerHTML = `⚠️ <strong>視覺開始放大：</strong>Y 軸截斷至 ${val}，長條之間的高低落差開始被視覺誇張。`;
+            } else {
+                fb.className = 'mt-4 p-3.5 rounded-xl text-sm font-medium border bg-rose-50 border-rose-200 text-rose-900';
+                fb.innerHTML = `🚨 <strong>強烈視覺誤導：</strong>Y 軸從 ${val} 開始，12 月看起來比 9 月高出好幾倍，但實際上只增加了 10！`;
+            }
+        };
+
+        window.revealPart1Quote = function() {
+            const q = document.getElementById('part1QuoteText');
+            q.classList.remove('blur-[4px]', 'text-stone-400');
+            q.classList.add('text-white');
+            document.getElementById('part1QuoteHint').textContent = '已揭曉 ✓';
+        };
+
+        function hslToHex(h, s, l) {
+            s /= 100; l /= 100;
+            const k = n => (n + h / 30) % 12;
+            const a = s * Math.min(l, 1 - l);
+            const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+            const toHex = x => Math.round(255 * x).toString(16).padStart(2, '0');
+            return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+        }
+        function hexToHsl(hex) {
+            let r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+            let max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0, l = (max + min) / 2;
+            if (max !== min) {
+                let d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+                else if (max === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                h /= 6;
+            }
+            return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+        }
+
+        function initPart2() {
+            part2DrinkChart = new Chart(document.getElementById('part2DrinkChart'), {
+                type: 'bar',
+                data: { labels: ['奶茶', '紅茶', '綠茶', '豆漿'], datasets: [{ label: '票數', data: [12, 9, 7, 5], backgroundColor: ['#EF4444', '#F59E0B', '#10B981', '#3B82F6'], borderRadius: 10 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 14 } } }
+            });
+            window.applyDrinkPreset('rainbow');
+        }
+
+        window.applyDrinkPreset = function(type) {
+            const map = {
+                rainbow: ['#EF4444', '#F59E0B', '#10B981', '#3B82F6'],
+                highlight: ['#F59E0B', '#CBD5E1', '#CBD5E1', '#CBD5E1'],
+                wrong: ['#CBD5E1', '#CBD5E1', '#CBD5E1', '#EF4444']
+            };
+            ['color-milk', 'color-black', 'color-green', 'color-soy'].forEach((id, i) => document.getElementById(id).value = map[type][i]);
+            window.syncHslFromMilkPicker();
+        };
+
+        window.syncHslFromMilkPicker = function() {
+            const hex = document.getElementById('color-milk').value;
+            const hsl = hexToHsl(hex);
+            document.getElementById('hueSlider').value = hsl.h;
+            document.getElementById('satSlider').value = hsl.s;
+            document.getElementById('lightSlider').value = hsl.l;
+            document.getElementById('hueVal').textContent = `${hsl.h}°`;
+            document.getElementById('satVal').textContent = `${hsl.s}%`;
+            document.getElementById('lightVal').textContent = `${hsl.l}%`;
+            document.getElementById('milkHexLabel').textContent = hex.toUpperCase();
+            window.updateDrinkChart();
+        };
+
+        window.updateMilkFromHsl = function() {
+            const h = parseInt(document.getElementById('hueSlider').value, 10);
+            const s = parseInt(document.getElementById('satSlider').value, 10);
+            const l = parseInt(document.getElementById('lightSlider').value, 10);
+            document.getElementById('hueVal').textContent = `${h}°`;
+            document.getElementById('satVal').textContent = `${s}%`;
+            document.getElementById('lightVal').textContent = `${l}%`;
+            const hex = hslToHex(h, s, l);
+            document.getElementById('color-milk').value = hex;
+            document.getElementById('milkHexLabel').textContent = hex.toUpperCase();
+            window.updateDrinkChart();
+        };
+
+        window.updateDrinkChart = function() {
+            const colors = ['color-milk', 'color-black', 'color-green', 'color-soy'].map(id => document.getElementById(id).value);
+            part2DrinkChart.data.datasets[0].backgroundColor = colors;
+            part2DrinkChart.update();
+            const milk = hexToHsl(colors[0]), others = colors.slice(1).map(hexToHsl);
+            const box = document.getElementById('colorDiagnosisBox');
+            if (milk.s >= 45 && milk.l >= 25 && milk.l <= 75 && others.every(c => c.s <= 25)) {
+                box.className = 'p-4 sm:p-5 rounded-2xl border bg-teal-50 border-teal-200 text-teal-900 text-sm leading-relaxed';
+                box.innerHTML = '🏆 <strong>偵探診斷：完美聚焦！</strong><br>奶茶使用高彩度強調色，其餘飲料退為低彩度中性灰，讀者 1 秒就能鎖定「奶茶最受歡迎」！';
+            } else if (!(milk.s >= 45 && milk.l >= 25 && milk.l <= 75) && others.some(c => c.s >= 45)) {
+                box.className = 'p-4 sm:p-5 rounded-2xl border bg-rose-50 border-rose-200 text-rose-900 text-sm leading-relaxed';
+                box.innerHTML = '🚨 <strong>偵探診斷：焦點放錯主角！</strong><br>奶茶彩度偏低，反而是票數較少的飲料更搶眼，容易讓讀者誤判重點。';
+            } else {
+                box.className = 'p-4 sm:p-5 rounded-2xl border bg-amber-50 border-amber-200 text-amber-900 text-sm leading-relaxed';
+                box.innerHTML = '🔍 <strong>偵探診斷：色彩互相搶戲</strong><br>多個長條彩度都很高，缺乏主從關係！試著把紅茶、綠茶、豆漿改為淺灰色。';
+            }
+        };
+
+        function initPart3() {
+            part3BookChart = new Chart(document.getElementById('part3BookChart'), {
+                type: 'bar',
+                data: { labels: ['小說', '科普', '漫畫', '歷史'], datasets: [{ label: '喜愛人數', data: [12, 10, 8, 6], backgroundColor: ['#CBD5E1', '#CBD5E1', '#CBD5E1', '#EF4444'], borderRadius: 8 }] },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 14 } } }
+            });
+        }
+
+        window.switchBookVersion = function(ver) {
+            currentBookVersion = ver;
+            const btnA = document.getElementById('btnVerA'), btnB = document.getElementById('btnVerB'), tag = document.getElementById('currentVersionTag');
+            if (ver === 'A') {
+                btnA.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm transition';
+                btnB.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-stone-600 hover:text-stone-900 transition';
+                tag.className = 'text-xs font-bold text-indigo-600';
+                tag.textContent = '目前顯示：版本 A（客觀強調最大數值：小說 12 票）';
+                part3BookChart.data.datasets[0].backgroundColor = ['#4F46E5', '#CBD5E1', '#CBD5E1', '#CBD5E1'];
+            } else {
+                btnB.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-rose-600 shadow-sm transition';
+                btnA.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-stone-600 hover:text-stone-900 transition';
+                tag.className = 'text-xs font-bold text-rose-600';
+                tag.textContent = '目前顯示：版本 B（將歷史 6 票標示為高彩度鮮紅）';
+                part3BookChart.data.datasets[0].backgroundColor = ['#CBD5E1', '#CBD5E1', '#CBD5E1', '#EF4444'];
+            }
+            part3BookChart.update();
+        };
+
+        window.randomizeBookVersion = function() {
+            const p = Math.random() < 0.5 ? 'A' : 'B';
+            window.switchBookVersion(p);
+            showToast(`🎲 已隨機抽籤切換至：版本 ${p}`);
+        };
+        window.toggleRawBookData = function() { document.getElementById('rawBookDataTable').classList.toggle('hidden'); };
+
+        window.submitReaderExperiment = function() {
+            const q1 = document.getElementById('expQ1').value, q2 = document.getElementById('expQ2').value, q3 = document.getElementById('expQ3').value;
+            if (!q1 || !q2 || !q3) { showToast('請先完成 3 題選擇再送出！'); return; }
+            const fb = document.getElementById('expFeedbackBox');
+            fb.classList.remove('hidden');
+            const ok = q2 === '小說';
+            fb.className = `p-4 rounded-xl text-xs sm:text-sm leading-relaxed border ${ok ? 'bg-teal-50 border-teal-200 text-teal-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`;
+            fb.innerHTML = `<strong>實驗對比結果（版本 ${currentBookVersion}）：</strong><br>• 你的第一眼視覺焦點：<strong>${q1}</strong><br>• 實際最大數值：<strong>小說（12 人）</strong>（你選了：${q2} ${ok ? '✅' : '❌'}）`;
+        };
+
+        window.selectAiVerdict = function(choice) {
+            const ev = document.getElementById('aiEvidenceBox'), fb = document.getElementById('aiFactFeedback');
+            if (choice === 'agree') {
+                ev.classList.add('hidden'); fb.classList.remove('hidden');
+                fb.className = 'p-4 rounded-xl text-sm leading-relaxed bg-rose-500/20 border border-rose-400/50 text-rose-200';
+                fb.innerHTML = '❌ <strong>再查證一次！</strong>歷史類雖然最鮮紅，但實際只有 6 人（最少），小說 12 人才是最多人喜歡的！';
+            } else { ev.classList.remove('hidden'); fb.classList.add('hidden'); }
+        };
+
+        window.checkAiEvidence = function(type) {
+            const fb = document.getElementById('aiFactFeedback');
+            fb.classList.remove('hidden');
+            if (type === 'correct') {
+                fb.className = 'p-4 rounded-xl text-sm leading-relaxed bg-teal-500/20 border border-teal-400/50 text-teal-200';
+                fb.innerHTML = '✅ <strong>查證成功！</strong>AI 誤把「視覺醒目」當成「數值最大」。面對 AI 結論，務必回到原始數據查證！';
+            } else {
+                fb.className = 'p-4 rounded-xl text-sm leading-relaxed bg-amber-500/20 border border-amber-400/50 text-amber-200';
+                fb.innerHTML = '⚠️ 排列位置不是錯誤主因，關鍵在於「數值大小」與「顏色醒目程度」並不相同喔！';
+            }
+        };
+
+        function initPart4() { renderLifeControls(); buildLifeChart(); renderArtCanvas(); }
+
+        function buildLifeChart() {
+            if (part4LifeChart) part4LifeChart.destroy();
+            part4LifeChart = new Chart(document.getElementById('part4LifeChart'), {
+                type: currentLifeChartType,
+                data: {
+                    labels: lifeItems.map(i => `${i.name} (${i.hours}h)`),
+                    datasets: [{ label: '小時', data: lifeItems.map(i => i.hours), backgroundColor: lifeItems.map(i => i.color), borderWidth: currentLifeChartType === 'doughnut' ? 2 : 0, borderColor: '#ffffff', borderRadius: currentLifeChartType === 'bar' ? 8 : 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: currentLifeChartType === 'doughnut', position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }, scales: currentLifeChartType === 'bar' ? { y: { beginAtZero: true } } : {} }
+            });
+        }
+
+        window.setLifeChartType = function(type) {
+            currentLifeChartType = type;
+            document.getElementById('btnLifePie').className = type === 'doughnut' ? 'px-2.5 py-1 rounded-md bg-white text-stone-900 shadow-sm' : 'px-2.5 py-1 rounded-md text-stone-500 hover:text-stone-900';
+            document.getElementById('btnLifeBar').className = type === 'bar' ? 'px-2.5 py-1 rounded-md bg-white text-stone-900 shadow-sm' : 'px-2.5 py-1 rounded-md text-stone-500 hover:text-stone-900';
+            buildLifeChart();
+        };
+
+        function renderLifeControls() {
+            document.getElementById('lifeControlsList').innerHTML = lifeItems.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-stone-200">
+                    <div class="flex items-center gap-2">
+                        <input type="color" value="${item.color}" onchange="updateLifeColor(${idx}, this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent shrink-0">
+                        <span class="font-bold text-xs sm:text-sm text-stone-800">${item.name}</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="changeLifeHour(${idx}, -1)" class="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 font-bold text-stone-700 text-xs">-</button>
+                        <span class="w-6 text-center font-black text-xs sm:text-sm text-stone-900">${item.hours}</span>
+                        <button type="button" onclick="changeLifeHour(${idx}, 1)" class="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 font-bold text-stone-700 text-xs">+</button>
+                    </div>
+                </div>`).join('');
+            const total = lifeItems.reduce((s, i) => s + i.hours, 0);
+            const badge = document.getElementById('totalHoursBadge');
+            badge.className = total === 24 ? 'text-xs font-extrabold px-3 py-1 rounded-full bg-teal-100 text-teal-800' : 'text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
+            badge.textContent = total === 24 ? '總計：24 / 24 小時（剛剛好！）' : `目前總計：${total} 小時（建議調整為 24 小時）`;
+        }
+
+        window.changeLifeHour = function(idx, delta) {
+            const next = lifeItems[idx].hours + delta;
+            if (next < 0 || next > 24) return;
+            lifeItems[idx].hours = next;
+            renderLifeControls(); buildLifeChart(); renderArtCanvas();
+        };
+        window.updateLifeColor = function(idx, color) { lifeItems[idx].color = color; buildLifeChart(); renderArtCanvas(); };
+        window.applyLifeTheme = function(theme) {
+            const themes = { ocean: ['#1E3A8A', '#0284C7', '#0D9488', '#38BDF8', '#94A3B8'], sun: ['#EA580C', '#F59E0B', '#EAB308', '#EF4444', '#A8A29E'], pastel: ['#818CF8', '#5EEAD4', '#FCD34D', '#FDA4AF', '#CBD5E1'] };
+            lifeItems.forEach((item, i) => item.color = themes[theme][i]);
+            renderLifeControls(); buildLifeChart(); renderArtCanvas();
+        };
+        window.resetLifeHours = function() { lifeItems = JSON.parse(JSON.stringify(defaultLifeItems)); renderLifeControls(); buildLifeChart(); renderArtCanvas(); };
+        window.setArtLayout = function(layout) {
+            currentArtLayout = layout;
+            document.getElementById('btnArtGrid').className = layout === 'grid' ? 'px-3 py-1.5 rounded-lg bg-white text-stone-900 transition' : 'px-3 py-1.5 rounded-lg text-stone-300 hover:text-white transition';
+            document.getElementById('btnArtClock').className = layout === 'clock' ? 'px-3 py-1.5 rounded-lg bg-white text-stone-900 transition' : 'px-3 py-1.5 rounded-lg text-stone-300 hover:text-white transition';
+            renderArtCanvas();
+        };
+
+        function renderArtCanvas() {
+            const stage = document.getElementById('artCanvasStage');
+            const dots = [];
+            lifeItems.forEach(item => { for (let i = 0; i < item.hours; i++) dots.push(item); });
+            if (currentArtLayout === 'grid') {
+                stage.innerHTML = `<div class="grid grid-cols-6 gap-2.5 sm:gap-4 w-full max-w-md mx-auto">${dots.map((d, idx) => `<button type="button" onclick="showDotInfo(${idx + 1}, '${d.name}', '${d.color}')" onmouseenter="showDotInfo(${idx + 1}, '${d.name}', '${d.color}')" class="art-dot aspect-square rounded-full flex items-center justify-center text-xs font-black text-white shadow-md" style="background-color:${d.color};box-shadow:0 0 12px ${d.color}55;">${idx + 1}</button>`).join('')}</div>`;
+            } else {
+                const count = Math.max(dots.length, 1);
+                stage.innerHTML = `<div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto"><div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none"><span class="text-2xl font-black text-white">${dots.length}h</span><span class="text-[11px] text-stone-400 font-semibold">24 小時生活圓環</span></div>${dots.map((d, idx) => { const a = (idx / count) * 2 * Math.PI - Math.PI / 2; return `<button type="button" onclick="showDotInfo(${idx + 1}, '${d.name}', '${d.color}')" onmouseenter="showDotInfo(${idx + 1}, '${d.name}', '${d.color}')" class="art-dot absolute w-7 h-7 sm:w-8 sm:h-8 -ml-3.5 -mt-3.5 sm:-ml-4 sm:-mt-4 rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-md" style="left:${50 + 42 * Math.cos(a)}%;top:${50 + 42 * Math.sin(a)}%;background-color:${d.color};box-shadow:0 0 10px ${d.color}66;">${idx + 1}</button>`; }).join('')}</div>`;
+            }
+            document.getElementById('artLegend').innerHTML = lifeItems.map(item => `<div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full" style="background-color:${item.color}"></span><span class="text-stone-300 font-semibold">${item.name} ${item.hours}h</span></div>`).join('');
+        }
+
+        window.showDotInfo = function(hour, name, color) {
+            document.getElementById('artDotInfo').innerHTML = `<div class="flex items-center gap-2.5"><span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color:${color}"></span><span><strong>第 ${hour} 小時</strong>｜活動項目：<strong>${name}</strong></span></div><span class="text-stone-400 hidden sm:inline">1 圓點 ＝ 1 小時</span>`;
+        };
+
+        window.downloadArtCanvas = function() {
+            const canvas = document.getElementById('exportArtCanvas'), ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#1C1917'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#FAF8F5'; ctx.font = 'bold 36px "Noto Sans TC", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('我的 24 小時生活數據藝術畫布', 70, 80);
+            ctx.fillStyle = '#A8A29E'; ctx.font = '20px "Noto Sans TC", sans-serif';
+            ctx.fillText('每 1 顆圓點代表 1 小時・數據的色彩美學', 70, 118);
+            const dots = [];
+            lifeItems.forEach(item => { for (let i = 0; i < item.hours; i++) dots.push(item); });
+            if (currentArtLayout === 'grid') {
+                dots.slice(0, 24).forEach((d, idx) => {
+                    const cx = 165 + (idx % 6) * 174, cy = 225 + Math.floor(idx / 6) * 132;
+                    ctx.beginPath(); ctx.arc(cx, cy, 44, 0, Math.PI * 2); ctx.fillStyle = d.color; ctx.fill();
+                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(idx + 1, cx, cy);
+                });
+            } else {
+                const cx0 = 600, cy0 = 430, ringR = 230, count = Math.max(dots.length, 1);
+                ctx.fillStyle = '#FAF8F5'; ctx.font = 'bold 48px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(`${dots.length}h`, cx0, cy0 - 10);
+                dots.forEach((d, idx) => {
+                    const a = (idx / count) * 2 * Math.PI - Math.PI / 2, cx = cx0 + ringR * Math.cos(a), cy = cy0 + ringR * Math.sin(a);
+                    ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI * 2); ctx.fillStyle = d.color; ctx.fill();
+                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px Inter, sans-serif'; ctx.fillText(idx + 1, cx, cy);
+                });
+            }
+            const link = document.createElement('a');
+            link.download = `my_24h_data_art_${currentArtLayout}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('24 小時數據藝術作品已下載！');
+        };
+
+        window.loadSampleCsv = function(type) {
+            if (type === 'temp') {
+                document.getElementById('csvChartType').value = 'line';
+                parseAndRenderCsv(`星期,氣溫(°C)\n週一,24\n週二,26\n週三,27\n週四,25\n週五,23\n週六,22\n週日,25`, '已載入範例：一週氣溫變化');
+            } else {
+                document.getElementById('csvChartType').value = 'bar';
+                parseAndRenderCsv(`課外活動,人數\n籃球,10\n羽球,8\n桌遊,6\n閱讀,4`, '已載入範例：班級課外活動');
+            }
+        };
+
+        window.handleCsvUpload = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => parseAndRenderCsv(ev.target.result, `已載入檔案：${file.name}`);
+            reader.readAsText(file, 'UTF-8');
+        };
+
+        function parseAndRenderCsv(text, status) {
+            const lines = text.trim().split(/\r?\n/).filter(l => l.trim() !== '');
+            if (lines.length < 2) { showToast('CSV 格式錯誤，請至少包含標題列與一筆資料。'); return; }
+            const labels = [], values = [];
+            for (let i = 1; i < lines.length; i++) {
+                const parts = lines[i].split(',');
+                if (parts.length >= 2) {
+                    const num = parseFloat(parts[1].trim());
+                    if (!isNaN(num)) { labels.push(parts[0].trim()); values.push(num); }
+                }
+            }
+            if (labels.length === 0) return;
+            csvLabels = labels; csvValues = values;
+            document.getElementById('csvPreviewBox').textContent = lines.join('\n');
+            document.getElementById('csvStatusMsg').textContent = `✅ ${status}（共 ${labels.length} 筆）`;
+            window.renderCsvChart();
+        }
+
+        window.renderCsvChart = function() {
+            if (csvLabels.length === 0) return;
+            const type = document.getElementById('csvChartType').value, theme = document.getElementById('csvColorTheme').value;
+            const themeColors = { indigo: '#4F46E5', amber: '#F59E0B', teal: '#0D9488', coral: '#EF4444' };
+            const multiPalette = ['#4F46E5', '#0D9488', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#64748B'];
+            const bg = (type === 'pie' || theme === 'multi') ? csvLabels.map((_, i) => multiPalette[i % multiPalette.length]) : themeColors[theme];
+            const border = theme === 'multi' ? '#4F46E5' : themeColors[theme];
+            if (csvChartInstance) csvChartInstance.destroy();
+            csvChartInstance = new Chart(document.getElementById('csvGeneratedChart'), {
+                type, data: { labels: csvLabels, datasets: [{ label: '數值', data: csvValues, backgroundColor: bg, borderColor: border, tension: 0.3, borderRadius: type === 'bar' ? 8 : 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: type === 'pie', position: 'right' } } }
+            });
+        };
+
+        window.downloadCsvChartPng = function() {
+            if (!csvChartInstance) return;
+            const link = document.createElement('a');
+            link.download = 'my_csv_chart.png';
+            link.href = document.getElementById('csvGeneratedChart').toDataURL('image/png');
+            link.click();
+            showToast('圖表 PNG 已下載！');
+        };
+
+        // ---------- 綁定所有事件監聽器並啟動應用 ----------
+        function bindAllEventListeners() {
+            // 教師端入口按鈕與連結
+            const btnNavTeacher = document.getElementById('btnNavTeacherAuth');
+            if (btnNavTeacher) btnNavTeacher.addEventListener('click', window.openTeacherAuthModal);
+
+            const btnFooterTeacher = document.getElementById('btnFooterTeacherAuth');
+            if (btnFooterTeacher) btnFooterTeacher.addEventListener('click', window.openTeacherAuthModal);
+
+            // 密碼驗證視窗表單與按鈕
+            const authForm = document.getElementById('teacherAuthForm');
+            if (authForm) authForm.addEventListener('submit', window.verifyTeacherPassword);
+
+            const btnCancelAuth = document.getElementById('btnCancelTeacherAuth');
+            if (btnCancelAuth) btnCancelAuth.addEventListener('click', window.closeTeacherAuthModal);
+
+            // 教師端頂部按鈕
+            const btnLockReturn = document.getElementById('btnLockReturnStudent');
+            if (btnLockReturn) btnLockReturn.addEventListener('click', window.lockAndReturnStudent);
+
+            const btnCopyUrl = document.getElementById('btnCopyTeacherUrl');
+            if (btnCopyUrl) btnCopyUrl.addEventListener('click', window.copyTeacherUrl);
+
+            // QR Code 視窗按鈕
+            document.getElementById('btnOpenQrStudent')?.addEventListener('click', window.openQrModal);
+            document.getElementById('btnOpenQrTeacher')?.addEventListener('click', window.openQrModal);
+            document.getElementById('btnCloseQrModal')?.addEventListener('click', window.closeQrModal);
+            document.getElementById('btnRegenerateQr')?.addEventListener('click', window.regenerateQr);
+
+            // 學生身分選單聯動
+            document.getElementById('studentIdentitySelect')?.addEventListener('change', (e) => window.onStudentIdentityChange(e.target.value));
+            document.getElementById('quizStudentSelect')?.addEventListener('change', (e) => window.onStudentIdentityChange(e.target.value));
+        }
+
+        function bootApp() {
+            bindAllEventListeners();
+            populateStudentDropdowns();
+            initPart1();
+            initPart2();
+            initPart3();
+            initPart4();
+            window.loadSampleCsv('club');
+            window.renderStudentPeerGrid();
+            checkInitialUrlForTeacher();
+            initFirebase();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootApp);
+        } else {
+            bootApp();
+        }
+    </script>
+</body>
+</html>
