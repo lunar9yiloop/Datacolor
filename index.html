@@ -123,14 +123,15 @@
                         <a href="#part5" class="px-2.5 py-2 rounded-xl hover:bg-stone-200/70 hover:text-stone-900 transition">5. 出口票互評</a>
                     </nav>
 
-                    <!-- 右側操作列：學生身分選單 + 投影 QR + 👩‍🏫 教師後台按鈕 -->
+                    <!-- 右側操作列：學生身分按鈕/選單 + 投影 QR + 👩‍🏫 教師後台按鈕 -->
                     <div class="flex items-center gap-1.5 sm:gap-2">
-                        <div class="flex items-center gap-1.5 bg-white border border-stone-300 rounded-xl px-2 py-1.5 shadow-sm">
-                            <span class="text-xs font-extrabold text-stone-600 whitespace-nowrap">👤 我是：</span>
-                            <select id="studentIdentitySelect" class="text-xs sm:text-sm font-black text-indigo-700 bg-transparent focus:outline-none cursor-pointer pr-1">
-                                <option value="">請選擇姓名</option>
-                            </select>
-                        </div>
+                        <button id="btnOpenCheckinNav" type="button" onclick="openStudentCheckinModal()" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 rounded-xl px-2.5 py-1.5 shadow-sm transition cursor-pointer">
+                            <span class="text-xs font-extrabold text-stone-700 whitespace-nowrap">👤 我是：</span>
+                            <span id="navStudentNameLabel" class="text-xs sm:text-sm font-black text-rose-600 whitespace-nowrap">點此選姓名 ⚠️</span>
+                        </button>
+                        <select id="studentIdentitySelect" class="hidden" aria-hidden="true">
+                            <option value="">請選擇姓名</option>
+                        </select>
 
                         <button id="btnOpenQrStudent" type="button" class="flex items-center gap-1 bg-stone-900 hover:bg-stone-800 active:scale-95 text-white font-bold px-2.5 py-2 rounded-xl shadow-sm transition text-xs cursor-pointer">
                             <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -174,7 +175,7 @@
                         從統計圖表識讀到數據藝術創作
                     </p>
                     <p class="text-sm sm:text-base text-stone-600 leading-relaxed max-w-2xl">
-                        歡迎來到互動學習平台！請先於右上角選擇你的姓名，跟著課堂節奏操作五大互動實驗，最後完成出口票並為同學送上正向亮點貼紙，你的作答與回饋都會即時同步到大螢幕！
+                        歡迎來到互動學習平台！請先確認右上角已點選你的姓名，跟著課堂節奏操作五大互動實驗，最後完成出口票並為同學送上正向亮點貼紙，你的作答與回饋都會即時同步到大螢幕！
                     </p>
                 </div>
 
@@ -1066,6 +1067,30 @@
         </main>
     </div>
 
+    <!-- ==================== 🧑‍🎓 學生掃碼自動報到選名 Modal (z-[95]) ==================== -->
+    <div id="studentCheckinModal" class="fixed inset-0 z-[95] hidden bg-stone-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white text-stone-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-2 border-amber-300 space-y-4">
+            <div class="text-center space-y-1.5">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">👋 歡迎加入互動課堂</span>
+                <h3 class="text-2xl font-black text-stone-900">請點選你的姓名完成報到</h3>
+                <p class="text-xs sm:text-sm text-stone-500">點選後系統會自動記住你的身分，出口票與互評將即時同步！</p>
+            </div>
+
+            <div>
+                <input id="checkinSearchInput" type="text" placeholder="🔍 輸入關鍵字快速尋找姓名..." oninput="renderCheckinNameGrid()" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-paper text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+            </div>
+
+            <div id="checkinNameGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-64 overflow-y-auto p-1"></div>
+
+            <div class="pt-2 flex items-center justify-between gap-3 border-t border-stone-100">
+                <span class="text-[11px] text-stone-400">點選姓名立即進入課程</span>
+                <button type="button" onclick="closeStudentCheckinModal()" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold text-xs transition cursor-pointer">
+                    先逛逛，稍後再選
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== 🔒 教師端後台密碼驗證 Modal (z-[100]) ==================== -->
     <div id="teacherAuthModal" class="fixed inset-0 z-[100] hidden bg-stone-950/90 backdrop-blur-md flex items-center justify-center p-4">
         <div id="teacherAuthCard" class="bg-white text-stone-900 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-5">
@@ -1103,15 +1128,23 @@
             <div class="text-center">
                 <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2">學生端投影掃碼</span>
                 <h3 class="text-2xl font-black text-stone-900">手機掃描加入互動課堂</h3>
-                <p class="text-sm text-stone-500 mt-1">學生掃描後將直接進入純淨學生互動學習平台</p>
-                <div class="my-6 flex justify-center">
+                <p class="text-sm text-stone-500 mt-1">學生掃描後會自動跳出姓名報到視窗，也能產生指定同學專屬 QR Code</p>
+                <div class="my-5 flex justify-center">
                     <div id="qrcodeDisplay" class="p-4 bg-white rounded-2xl border-2 border-stone-200 shadow-inner inline-block"></div>
                 </div>
-                <div class="text-left bg-paper p-4 rounded-2xl border border-stone-200">
-                    <label for="qrUrlInput" class="block text-xs font-bold text-stone-600 mb-1.5">學生端網址（可手動修改更新）：</label>
-                    <div class="flex gap-2">
-                        <input id="qrUrlInput" type="text" value="https://leafy-chaja-8e7387.netlify.app" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <button id="btnRegenerateQr" type="button" class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs transition cursor-pointer">更新</button>
+                <div class="text-left bg-paper p-4 rounded-2xl border border-stone-200 space-y-2.5">
+                    <div>
+                        <label for="qrStudentPresetSelect" class="block text-xs font-bold text-stone-600 mb-1">指定自動帶入姓名（選填，預設為全班通用報到碼）：</label>
+                        <select id="qrStudentPresetSelect" onchange="applyQrStudentPreset(this.value)" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-xs font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">🌐 全班通用 QR Code（掃碼後點選自己名字）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="qrUrlInput" class="block text-xs font-bold text-stone-600 mb-1">學生端網址（可手動修改更新）：</label>
+                        <div class="flex gap-2">
+                            <input id="qrUrlInput" type="text" value="https://leafy-chaja-8e7387.netlify.app" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button id="btnRegenerateQr" type="button" class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs transition cursor-pointer">更新</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1187,6 +1220,25 @@
             }
         }
 
+        function getSavedStudentName() {
+            try {
+                if (window.localStorage) {
+                    const saved = window.localStorage.getItem('bound_student_name');
+                    if (saved && STUDENTS_35.includes(saved)) return saved;
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        function saveStudentNameToStorage(val) {
+            try {
+                if (window.localStorage) {
+                    if (val) window.localStorage.setItem('bound_student_name', val);
+                    else window.localStorage.removeItem('bound_student_name');
+                }
+            } catch (e) {}
+        }
+
         // ---------- 應用程式共享記憶體狀態 ----------
         let db = null;
         let auth = null;
@@ -1234,9 +1286,11 @@
         // ---------- 教師端視圖切換與密碼驗證函式（全部明確掛載至 window） ----------
         function showTeacherDashboard() {
             const authModal = document.getElementById('teacherAuthModal');
+            const checkinModal = document.getElementById('studentCheckinModal');
             const studentView = document.getElementById('studentView');
             const teacherView = document.getElementById('teacherView');
             if (authModal) authModal.classList.add('hidden');
+            if (checkinModal) checkinModal.classList.add('hidden');
             if (studentView) studentView.classList.add('hidden');
             if (teacherView) teacherView.classList.remove('hidden');
             renderTeacherAll();
@@ -1251,6 +1305,9 @@
             if (studentView) studentView.classList.remove('hidden');
             renderStudentPeerGrid();
             updateStudentSelectedPeerUI();
+            if (!boundStudentName) {
+                window.openStudentCheckinModal();
+            }
         }
 
         window.openTeacherAuthModal = function(event) {
@@ -1513,29 +1570,92 @@
             }
         }
 
-        // ---------- 學生端：身分選單與 PART 5 出口票 & 互評 ----------
+        // ---------- 學生端：身分選單、掃碼報到彈窗與 PART 5 出口票 & 互評 ----------
         function populateStudentDropdowns() {
             const opts = `<option value="">請選擇你的姓名</option>` + STUDENTS_35.map(n => `<option value="${n}">${n}</option>`).join('');
             const topSel = document.getElementById('studentIdentitySelect');
             const quizSel = document.getElementById('quizStudentSelect');
+            const qrPresetSel = document.getElementById('qrStudentPresetSelect');
             if (topSel) topSel.innerHTML = opts;
             if (quizSel) quizSel.innerHTML = opts;
+            if (qrPresetSel) {
+                qrPresetSel.innerHTML = `<option value="">🌐 全班通用 QR Code（掃碼後點選自己名字）</option>` +
+                    STUDENTS_35.map(n => `<option value="${n}">👤 專屬 QR Code：${n}</option>`).join('');
+            }
         }
 
-        window.onStudentIdentityChange = function(val) {
+        function initStudentIdentity() {
+            const params = new URLSearchParams(window.location.search);
+            const urlStudent = (params.get('student') || params.get('name') || '').trim();
+            const initialName = STUDENTS_35.includes(urlStudent) ? urlStudent : getSavedStudentName();
+            if (initialName) {
+                window.onStudentIdentityChange(initialName, true);
+            } else {
+                updateNavIdentityBadge('');
+            }
+        }
+
+        function updateNavIdentityBadge(val) {
+            const btn = document.getElementById('btnOpenCheckinNav');
+            const label = document.getElementById('navStudentNameLabel');
+            if (!btn || !label) return;
+            if (val) {
+                btn.className = 'flex items-center gap-1.5 bg-white hover:bg-indigo-50 border border-stone-300 rounded-xl px-2.5 py-1.5 shadow-sm transition cursor-pointer';
+                label.className = 'text-xs sm:text-sm font-black text-indigo-700 whitespace-nowrap';
+                label.textContent = `${val} ▾`;
+            } else {
+                btn.className = 'flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 rounded-xl px-2.5 py-1.5 shadow-sm transition cursor-pointer';
+                label.className = 'text-xs sm:text-sm font-black text-rose-600 whitespace-nowrap';
+                label.textContent = '點此選姓名 ⚠️';
+            }
+        }
+
+        window.openStudentCheckinModal = function() {
+            const modal = document.getElementById('studentCheckinModal');
+            const search = document.getElementById('checkinSearchInput');
+            if (search) search.value = '';
+            window.renderCheckinNameGrid();
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        window.closeStudentCheckinModal = function() {
+            document.getElementById('studentCheckinModal')?.classList.add('hidden');
+        };
+
+        window.renderCheckinNameGrid = function() {
+            const q = (document.getElementById('checkinSearchInput')?.value || '').trim();
+            const grid = document.getElementById('checkinNameGrid');
+            if (!grid) return;
+            grid.innerHTML = STUDENTS_35.filter(n => !q || n.includes(q)).map(n => {
+                const isMe = n === boundStudentName;
+                return `<button type="button" onclick="confirmStudentCheckin('${n}')" class="px-2 py-2.5 rounded-xl text-xs sm:text-sm font-black border transition cursor-pointer ${
+                    isMe ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                         : 'bg-paper hover:bg-indigo-50 text-stone-800 border-stone-200 hover:border-indigo-400'
+                }">${n}</button>`;
+            }).join('');
+        };
+
+        window.confirmStudentCheckin = function(name) {
+            window.onStudentIdentityChange(name, false);
+            window.closeStudentCheckinModal();
+        };
+
+        window.onStudentIdentityChange = function(val, silent = false) {
             boundStudentName = val;
+            saveStudentNameToStorage(val);
             const topSel = document.getElementById('studentIdentitySelect');
             const quizSel = document.getElementById('quizStudentSelect');
             if (topSel) topSel.value = val;
             if (quizSel) quizSel.value = val;
-            if (val) showToast(`👤 已切換身分為：${val}`);
+            updateNavIdentityBadge(val);
+            if (val && !silent) showToast(`👤 已切換身分為：${val}`);
         };
 
         window.submitStudentQuiz = async function() {
             const name = boundStudentName || document.getElementById('quizStudentSelect')?.value;
             if (!name) {
-                showToast('⚠️ 請先在上方選擇你的姓名，再送出作答喔！');
-                document.getElementById('quizStudentSelect')?.focus();
+                showToast('⚠️ 請先點選你的姓名，再送出作答喔！');
+                window.openStudentCheckinModal();
                 return;
             }
             const answers = {};
@@ -2144,6 +2264,13 @@
         window.closeQrModal = function() {
             document.getElementById('qrModal')?.classList.add('hidden');
         };
+        window.applyQrStudentPreset = function(studentName) {
+            const input = document.getElementById('qrUrlInput');
+            if (!input) return;
+            const currentBase = (input.value.trim() || FIXED_STUDENT_URL).split('?')[0].split('#')[0];
+            input.value = studentName ? `${currentBase}?student=${encodeURIComponent(studentName)}` : currentBase;
+            window.regenerateQr();
+        };
         window.regenerateQr = function() {
             const url = document.getElementById('qrUrlInput')?.value.trim() || FIXED_STUDENT_URL;
             const el = document.getElementById('qrcodeDisplay');
@@ -2574,6 +2701,7 @@
         function bootApp() {
             bindAllEventListeners();
             populateStudentDropdowns();
+            initStudentIdentity();
             initPart1();
             initPart2();
             initPart3();
