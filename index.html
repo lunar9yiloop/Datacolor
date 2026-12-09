@@ -1155,6 +1155,20 @@
 
     <!-- ==================== Firebase + 應用程式完整邏輯 ==================== -->
     <script type="module">
+        window.openQrModal = function() {
+            // 關閉學生報到彈窗，避免兩個彈窗重疊
+            document.getElementById('studentCheckinModal')?.classList.add('hidden');
+            document.getElementById('qrModal')?.classList.remove('hidden');
+        
+            // 若目前在線上網址（http/https），自動帶入目前網頁網址，避免掃到舊版頁面
+            const input = document.getElementById('qrUrlInput');
+            if (input && window.location.protocol.startsWith('http')) {
+                const cleanBase = window.location.href.split('?')[0].split('#')[0];
+                const preset = document.getElementById('qrStudentPresetSelect')?.value || '';
+                input.value = preset ? `${cleanBase}?student=${encodeURIComponent(preset)}` : cleanBase;
+            }
+            window.regenerateQr();
+        };
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, updateDoc, onSnapshot, collection, increment, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -1387,6 +1401,19 @@
             } catch (e) {}
             showToast('🔒 已鎖定教師端後台並返回學生互動平台');
         };
+
+        function updateNavIdentityBadge(val) {
+            const box = document.getElementById('navIdentityBox');
+            const sel = document.getElementById('studentIdentitySelect');
+            if (!box || !sel) return;
+            if (val) {
+                box.className = 'flex items-center gap-1.5 bg-white hover:bg-indigo-50 border border-stone-300 rounded-xl px-2.5 py-1.5 shadow-sm transition';
+                sel.className = 'bg-transparent text-xs sm:text-sm font-black text-indigo-700 focus:outline-none cursor-pointer max-w-[115px] sm:max-w-[140px]';
+            } else {
+                box.className = 'flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 rounded-xl px-2.5 py-1.5 shadow-sm transition';
+                sel.className = 'bg-transparent text-xs sm:text-sm font-black text-rose-600 focus:outline-none cursor-pointer max-w-[115px] sm:max-w-[140px]';
+            }
+        }
 
         function checkInitialUrlForTeacher() {
             const params = new URLSearchParams(window.location.search);
