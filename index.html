@@ -123,23 +123,22 @@
                         <a href="#part5" class="px-2.5 py-2 rounded-xl hover:bg-stone-200/70 hover:text-stone-900 transition">5. 出口票互評</a>
                     </nav>
 
-                    <!-- 右側操作列：學生身分按鈕/選單 + 投影 QR + 👩‍🏫 教師後台按鈕 -->
+                   <!-- 右側操作列：學生點名下拉選單 + 投影 QR + 👩‍🏫 教師後台按鈕 -->
                     <div class="flex items-center gap-1.5 sm:gap-2">
-                        <button id="btnOpenCheckinNav" type="button" onclick="openStudentCheckinModal()" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 rounded-xl px-2.5 py-1.5 shadow-sm transition cursor-pointer">
-                            <span class="text-xs font-extrabold text-stone-700 whitespace-nowrap">👤 我是：</span>
-                            <span id="navStudentNameLabel" class="text-xs sm:text-sm font-black text-rose-600 whitespace-nowrap">點此選姓名 ⚠️</span>
-                        </button>
-                        <select id="studentIdentitySelect" class="hidden" aria-hidden="true">
-                            <option value="">請選擇姓名</option>
-                        </select>
-
+                        <div id="navIdentityBox" class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 rounded-xl px-2.5 py-1.5 shadow-sm transition">
+                            <label for="studentIdentitySelect" class="text-xs font-extrabold text-stone-700 whitespace-nowrap">👤 我是：</label>
+                            <select id="studentIdentitySelect" class="bg-transparent text-xs sm:text-sm font-black text-rose-600 focus:outline-none cursor-pointer max-w-[115px] sm:max-w-[140px]">
+                                <option value="">請選擇姓名</option>
+                            </select>
+                        </div>
+                    
                         <button id="btnOpenQrStudent" type="button" class="flex items-center gap-1 bg-stone-900 hover:bg-stone-800 active:scale-95 text-white font-bold px-2.5 py-2 rounded-xl shadow-sm transition text-xs cursor-pointer">
                             <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
                             </svg>
                             <span class="hidden md:inline">投影 QR</span>
                         </button>
-
+                    
                         <button id="btnNavTeacherAuth" type="button" class="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-extrabold px-3 py-2 rounded-xl shadow-sm transition text-xs cursor-pointer whitespace-nowrap">
                             <span>👩‍🏫</span>
                             <span>教師後台</span>
